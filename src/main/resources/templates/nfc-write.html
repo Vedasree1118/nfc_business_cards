@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Write NFC Tag - Digital Business Card</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+</head>
+
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" th:href="@{/dashboard}">
+        <i class="bi bi-person-badge"></i> Digital Business Card
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a th:href="@{/dashboard}" class="btn btn-outline-light btn-sm me-2">Back to Dashboard</a>
+        <a th:href="@{/nfc/instructions}" class="btn btn-outline-light btn-sm me-2">
+          <i class="bi bi-question-circle"></i> Instructions
+        </a>
+        <form class="d-inline" th:action="@{/logout}" method="post">
+          <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-5">
+    <!-- Header -->
+    <div class="row mb-4">
+      <div class="col-12 text-center">
+        <h1 class="h2">
+          <i class="bi bi-broadcast text-primary"></i> Write NFC Tag
+        </h1>
+        <p class="text-muted">Program your NFC tag with your digital business card</p>
+      </div>
+    </div>
+
+    <!-- Browser Compatibility Check -->
+    <div class="row mb-4">
+      <div class="col-lg-8 mx-auto">
+        <div id="browserCheck" class="alert alert-info">
+          <i class="bi bi-info-circle"></i> Checking NFC compatibility...
+        </div>
+      </div>
+    </div>
+
+    <!-- Profile Selection -->
+    <div class="row">
+      <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-1-circle"></i> Select Profile</h5>
+          </div>
+          <div class="card-body">
+            <div class="mb-3">
+              <label for="profileSelect" class="form-label">Choose which profile to write to NFC tag:</label>
+              <select id="profileSelect" class="form-select form-select-lg">
+                <option value="">-- Select a Profile --</option>
+                <option th:each="profile : ${profiles}" th:value="${profile.id}"
+                  th:text="${profile.name} + ' (' + ${profile.email} + ')'">
+                  Profile Name
+                </option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="contextSelect" class="form-label">Context (Optional):</label>
+              <select id="contextSelect" class="form-select">
+                <option value="">General</option>
+                <option value="recruiter">For Recruiters</option>
+                <option value="client">For Clients</option>
+                <option value="professor">For Professors</option>
+                <option value="networking">Networking Event</option>
+              </select>
+              <small class="text-muted">Different contexts show different bio information</small>
+            </div>
+
+            <div id="profilePreview" class="alert alert-light d-none">
+              <h6 class="mb-2">NFC Tag will contain:</h6>
+              <p class="mb-1"><strong>URL:</strong> <span id="previewUrl"></span></p>
+              <p class="mb-1"><strong>Name:</strong> <span id="previewName"></span></p>
+              <p class="mb-0"><strong>Context:</strong> <span id="previewContext"></span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Write Instructions -->
+        <div class="card shadow mt-4">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-2-circle"></i> Write to NFC Tag</h5>
+          </div>
+          <div class="card-body">
+            <div id="writeInstructions" class="alert alert-warning">
+              <i class="bi bi-exclamation-triangle"></i> Please select a profile first
+            </div>
+
+            <div id="writeSection" class="d-none">
+              <p class="mb-3">Click the button below and hold your NFC tag near your device:</p>
+
+              <button id="writeNFCBtn" class="btn btn-primary btn-lg w-100 mb-3">
+                <i class="bi bi-broadcast"></i> Write to NFC Tag
+              </button>
+
+              <div id="writeStatus" class="alert d-none"></div>
+
+              <div class="alert alert-info">
+                <h6><i class="bi bi-lightbulb"></i> Tips:</h6>
+                <ul class="mb-0">
+                  <li>Make sure your NFC tag is blank or writable</li>
+                  <li>Hold the tag steady near your device's NFC antenna</li>
+                  <li>Don't remove the tag until writing is complete</li>
+                  <li>Recommended tag type: NTAG213, NTAG215, or NTAG216</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Test NFC Tag -->
+        <div class="card shadow mt-4">
+          <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="bi bi-3-circle"></i> Test Your NFC Tag</h5>
+          </div>
+          <div class="card-body">
+            <p>After writing, test your NFC tag:</p>
+
+            <button id="readNFCBtn" class="btn btn-outline-success w-100 mb-3">
+              <i class="bi bi-search"></i> Read NFC Tag
+            </button>
+
+            <div id="readStatus" class="alert d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/nfc-handler.js}"></script>
+</body>
+
+</html>

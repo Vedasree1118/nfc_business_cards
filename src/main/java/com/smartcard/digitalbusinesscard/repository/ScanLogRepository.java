@@ -22,6 +22,9 @@ public interface ScanLogRepository extends JpaRepository<ScanLog, Long> {
      */
     List<ScanLog> findByProfileOrderByTimestampDesc(Profile profile);
 
+    // ADD THIS METHOD - Used by AnalyticsService line 108 & 125
+    List<ScanLog> findByProfile(Profile profile);
+
     /**
      * Find recent scan logs by profile (last 10)
      */
@@ -39,6 +42,9 @@ public interface ScanLogRepository extends JpaRepository<ScanLog, Long> {
     List<ScanLog> findByProfileAndTimestampBetween(@Param("profile") Profile profile,
             @Param("startDate") LocalDateTime startDate,
             @Param("endDate") LocalDateTime endDate);
+
+    // ADD THIS METHOD - Used by AnalyticsService line 143
+    List<ScanLog> findByProfileAndTimestampAfter(Profile profile, LocalDateTime timestamp);
 
     /**
      * Count scans by context for a profile

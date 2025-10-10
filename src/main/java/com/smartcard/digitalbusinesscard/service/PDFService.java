@@ -1,138 +1,125 @@
 package com.smartcard.digitalbusinesscard.service;
 
-import java.awt.Color;
-import java.io.ByteArrayOutputStream;
-
-import org.springframework.stereotype.Service;
-
-import com.lowagie.text.Document;
-import com.lowagie.text.DocumentException;
-import com.lowagie.text.Element;
-import com.lowagie.text.Font;
-import com.lowagie.text.FontFactory;
-import com.lowagie.text.PageSize;
-import com.lowagie.text.Paragraph;
+import com.lowagie.text.*;
 import com.lowagie.text.pdf.PdfWriter;
 import com.smartcard.digitalbusinesscard.entity.Profile;
+import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import lombok.extern.slf4j.Slf4j;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 
 /**
- * Service class for PDF operations
+ * Service class for PDF generation operations
  */
 @Service
-@Slf4j
 public class PDFService {
 
-    /**
-     * Generate PDF resume for profile
-     */
-    public byte[] generateResumePDF(Profile profile) throws DocumentException {
-        log.info("Generating PDF resume for profile: {}", profile.getName());
+    private static final Logger log = LoggerFactory.getLogger(PDFService.class);
 
-        Document document = new Document(PageSize.A4);
+    /**
+     * Generate PDF resume from profile
+     */
+    public byte[] generatePDF(Profile profile) throws DocumentException, IOException {
+        log.info("Generating PDF for profile: {}", profile.getName());
+
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        Document document = new Document(PageSize.A4);
 
         try {
             PdfWriter.getInstance(document, outputStream);
             document.open();
 
-            // Title
-            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 24, Color.DARK_GRAY);
+            // Add Title
+            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 24, Font.BOLD);
             Paragraph title = new Paragraph(profile.getName(), titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
-            title.setSpacingAfter(10);
             document.add(title);
 
-            // Designation
+            // Add Designation
             if (profile.getDesignation() != null) {
-                Font designationFont = FontFactory.getFont(FontFactory.HELVETICA, 16, Color.GRAY);
+                Font designationFont = FontFactory.getFont(FontFactory.HELVETICA, 14, Font.ITALIC);
                 Paragraph designation = new Paragraph(profile.getDesignation(), designationFont);
                 designation.setAlignment(Element.ALIGN_CENTER);
-                designation.setSpacingAfter(20);
                 document.add(designation);
             }
 
-            // Contact Information
-            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 14, Color.BLACK);
-            Font contentFont = FontFactory.getFont(FontFactory.HELVETICA, 12, Color.BLACK);
+            document.add(new Paragraph("\n"));
 
+            // Add Contact Information
+            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Font.BOLD);
             Paragraph contactSection = new Paragraph("Contact Information", sectionFont);
-            contactSection.setSpacingAfter(10);
             document.add(contactSection);
+            document.add(new Paragraph("\n"));
 
-            if (profile.getEmail() != null) {
-                document.add(new Paragraph("Email: " + profile.getEmail(), contentFont));
-            }
+            Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 12);
+            document.add(new Paragraph("Email: " + profile.getEmail(), normalFont));
+
             if (profile.getPhone() != null) {
-                document.add(new Paragraph("Phone: " + profile.getPhone(), contentFont));
+                document.add(new Paragraph("Phone: " + profile.getPhone(), normalFont));
             }
 
-            // About Section
-            if (profile.getAbout() != null) {
+            document.add(new Paragraph("\n"));
+
+            // Add About Section
+            if (profile.getAbout() != null && !profile.getAbout().isEmpty()) {
                 Paragraph aboutSection = new Paragraph("About", sectionFont);
-                aboutSection.setSpacingBefore(20);
-                aboutSection.setSpacingAfter(10);
                 document.add(aboutSection);
-
-                Paragraph about = new Paragraph(profile.getAbout(), contentFont);
-                document.add(about);
+                document.add(new Paragraph("\n"));
+                document.add(new Paragraph(profile.getAbout(), normalFont));
+                document.add(new Paragraph("\n"));
             }
 
-            // Skills Section
-            if (profile.getSkills() != null) {
+            // Add Skills Section
+            if (profile.getSkills() != null && !profile.getSkills().isEmpty()) {
                 Paragraph skillsSection = new Paragraph("Skills", sectionFont);
-                skillsSection.setSpacingBefore(20);
-                skillsSection.setSpacingAfter(10);
                 document.add(skillsSection);
-
-                Paragraph skills = new Paragraph(profile.getSkills(), contentFont);
-                document.add(skills);
+                document.add(new Paragraph("\n"));
+                document.add(new Paragraph(profile.getSkills(), normalFont));
+                document.add(new Paragraph("\n"));
             }
 
-            // Links Section
-            boolean hasLinks = profile.getLinkedin() != null || profile.getGithub() != null || profile.getPortfolio() != null;
-            if (hasLinks) {
-                Paragraph linksSection = new Paragraph("Links", sectionFont);
-                linksSection.setSpacingBefore(20);
-                linksSection.setSpacingAfter(10);
-                document.add(linksSection);
+            // Add Social Links
+            Paragraph socialSection = new Paragraph("Professional Links", sectionFont);
+            document.add(socialSection);
+            document.add(new Paragraph("\n"));
 
-                if (profile.getLinkedin() != null) {
-                    document.add(new Paragraph("LinkedIn: " + profile.getLinkedin(), contentFont));
-                }
-                if (profile.getGithub() != null) {
-                    document.add(new Paragraph("GitHub: " + profile.getGithub(), contentFont));
-                }
-                if (profile.getPortfolio() != null) {
-                    document.add(new Paragraph("Portfolio: " + profile.getPortfolio(), contentFont));
-                }
+            if (profile.getLinkedin() != null) {
+                document.add(new Paragraph("LinkedIn: " + profile.getLinkedin(), normalFont));
+            }
+            if (profile.getGithub() != null) {
+                document.add(new Paragraph("GitHub: " + profile.getGithub(), normalFont));
+            }
+            if (profile.getPortfolio() != null) {
+                document.add(new Paragraph("Portfolio: " + profile.getPortfolio(), normalFont));
             }
 
-            document.close();
-            log.info("PDF resume generated successfully for profile: {}", profile.getName());
+            log.debug("PDF generated successfully for profile: {}", profile.getName());
 
-        } catch (DocumentException e) {
-            log.error("Document error generating PDF for profile: {}", profile.getName(), e);
+        } catch (Exception e) {
+            log.error("Error generating PDF for profile: {}", profile.getName(), e);
             throw e;
-        } catch (RuntimeException e) {
-            log.error("Runtime error generating PDF for profile: {}", profile.getName(), e);
-            throw new DocumentException("Failed to generate PDF: " + e.getMessage());
+        } finally {
+            document.close();
         }
 
         return outputStream.toByteArray();
     }
 
     /**
-     * Generate PDF for profile (legacy method)
+     * Generate contextual PDF based on audience
      */
-    public byte[] generateProfilePDF(Profile profile) {
-        log.info("Generating PDF for profile: {}", profile.getName());
+    public byte[] generateContextualPDF(Profile profile, String context) throws DocumentException, IOException {
+        log.info("Generating contextual PDF for profile: {} with context: {}", profile.getName(), context);
+
         try {
-            return generateResumePDF(profile);
-        } catch (DocumentException e) {
-            log.error("Error generating profile PDF", e);
-            return new byte[0];
+            // For now, use the same PDF generation
+            // In future, customize based on context
+            return generatePDF(profile);
+        } catch (Exception e) {
+            log.error("Error generating contextual PDF", e);
+            throw e;
         }
     }
 }

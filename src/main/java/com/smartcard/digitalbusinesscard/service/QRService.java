@@ -1,29 +1,24 @@
 package com.smartcard.digitalbusinesscard.service;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-
-import javax.imageio.ImageIO;
-
-import org.springframework.stereotype.Service;
-
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import lombok.extern.slf4j.Slf4j;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 
 /**
  * Service class for QR Code operations
  */
 @Service
-@Slf4j
 public class QRService {
 
+    private static final Logger log = LoggerFactory.getLogger(QRService.class);
     private static final int QR_CODE_SIZE = 300;
 
     /**
@@ -34,7 +29,6 @@ public class QRService {
         if (context != null && !context.isEmpty()) {
             url += "?context=" + context;
         }
-        log.info("Generated profile URL: {}", url);
         return url;
     }
 
@@ -47,25 +41,10 @@ public class QRService {
         QRCodeWriter qrCodeWriter = new QRCodeWriter();
         BitMatrix bitMatrix = qrCodeWriter.encode(data, BarcodeFormat.QR_CODE, QR_CODE_SIZE, QR_CODE_SIZE);
 
-        BufferedImage image = new BufferedImage(QR_CODE_SIZE, QR_CODE_SIZE, BufferedImage.TYPE_INT_RGB);
-        Graphics2D graphics = image.createGraphics();
-
-        graphics.setColor(Color.WHITE);
-        graphics.fillRect(0, 0, QR_CODE_SIZE, QR_CODE_SIZE);
-        graphics.setColor(Color.BLACK);
-
-        for (int x = 0; x < QR_CODE_SIZE; x++) {
-            for (int y = 0; y < QR_CODE_SIZE; y++) {
-                if (bitMatrix.get(x, y)) {
-                    graphics.fillRect(x, y, 1, 1);
-                }
-            }
-        }
-
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        ImageIO.write(image, "PNG", outputStream);
+        MatrixToImageWriter.writeToStream(bitMatrix, "PNG", outputStream);
 
-        log.info("QR code generated successfully, size: {} bytes", outputStream.size());
+        log.debug("QR code generated successfully");
         return outputStream.toByteArray();
     }
 
@@ -73,7 +52,33 @@ public class QRService {
      * Generate QR code for profile (legacy method for backward compatibility)
      */
     public String generateQRCode(Long profileId) {
-        log.info("Generating QR code for profile ID: {}", profileId);
-        return "qr-code-data-for-profile-" + profileId;
+        return "/profile/" + profileId;
+    }
+
+    /**
+     * Generate contextual QR code
+     */
+    public byte[] generateContextualQRCode(String baseUrl, Long profileId, String context)
+            throws WriterException, IOException {
+        String profileUrl = generateProfileUrl(baseUrl, profileId, context);
+        log.info("Generating contextual QR code for profile {} with context: {}", profileId, context);
+        return generateQRCode(profileUrl);
+    }
+
+    /**
+     * Generate QR code with custom size
+     */
+    public byte[] generateQRCodeWithSize(String data, int width, int height)
+            throws WriterException, IOException {
+        log.info("Generating QR code with custom size: {}x{}", width, height);
+
+        QRCodeWriter qrCodeWriter = new QRCodeWriter();
+        BitMatrix bitMatrix = qrCodeWriter.encode(data, BarcodeFormat.QR_CODE, width, height);
+
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        MatrixToImageWriter.writeToStream(bitMatrix, "PNG", outputStream);
+
+        log.debug("Custom-sized QR code generated successfully");
+        return outputStream.toByteArray();
     }
 }

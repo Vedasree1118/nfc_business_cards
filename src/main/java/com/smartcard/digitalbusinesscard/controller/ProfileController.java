@@ -1,29 +1,31 @@
 package com.smartcard.digitalbusinesscard.controller;
 
-import java.util.Optional;
-
+import com.smartcard.digitalbusinesscard.entity.Profile;
+import com.smartcard.digitalbusinesscard.service.AnalyticsService;
+import com.smartcard.digitalbusinesscard.service.ProfileService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.smartcard.digitalbusinesscard.entity.Profile;
-import com.smartcard.digitalbusinesscard.service.AnalyticsService;
-import com.smartcard.digitalbusinesscard.service.ProfileService;
-
-import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
+import java.util.Optional;
 
 /**
  * Controller for public profile viewing
  */
 @Controller
-@RequiredArgsConstructor
 public class ProfileController {
 
     private final ProfileService profileService;
     private final AnalyticsService analyticsService;
+
+    // Manual constructor injection (replaces @RequiredArgsConstructor)
+    public ProfileController(ProfileService profileService, AnalyticsService analyticsService) {
+        this.profileService = profileService;
+        this.analyticsService = analyticsService;
+    }
 
     /**
      * Display public profile view
@@ -37,10 +39,14 @@ public class ProfileController {
         Optional<Profile> profileOpt = profileService.getProfileById(id);
 
         if (profileOpt.isEmpty()) {
+            System.err.println("Profile not found with ID: " + id);
+            model.addAttribute("error", "Profile not found");
             return "error";
         }
 
         Profile profile = profileOpt.get();
+
+        System.out.println("Found profile: " + profile.getName() + " (ID: " + profile.getId() + ")");
 
         // Log the scan
         String deviceInfo = request.getHeader("User-Agent");
@@ -63,11 +69,10 @@ public class ProfileController {
      * Extract client IP address from request
      */
     private String getClientIpAddress(HttpServletRequest request) {
-        String xForwardedForHeader = request.getHeader("X-Forwarded-For");
-        if (xForwardedForHeader == null) {
+        String xfHeader = request.getHeader("X-Forwarded-For");
+        if (xfHeader == null) {
             return request.getRemoteAddr();
-        } else {
-            return xForwardedForHeader.split(",")[0];
         }
+        return xfHeader.split(",")[0];
     }
 }

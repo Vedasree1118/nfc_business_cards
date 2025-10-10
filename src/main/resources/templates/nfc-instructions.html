@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NFC Instructions - Digital Business Card</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <style>
+    .step-card {
+      border-left: 4px solid #0d6efd;
+    }
+
+    .device-card {
+      transition: transform 0.2s;
+    }
+
+    .device-card:hover {
+      transform: translateY(-5px);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navigation -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" th:href="@{/}">
+        <i class="bi bi-person-badge"></i> Digital Business Card
+      </a>
+      <div class="navbar-nav ms-auto">
+        <a th:href="@{/nfc/write}" class="btn btn-outline-light btn-sm me-2">
+          <i class="bi bi-broadcast"></i> Write NFC Tag
+        </a>
+        <a th:href="@{/dashboard}" class="btn btn-outline-light btn-sm">Back to Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container my-5">
+    <!-- Header -->
+    <div class="row mb-5">
+      <div class="col-12 text-center">
+        <h1 class="display-4">
+          <i class="bi bi-book text-primary"></i> NFC Setup Guide
+        </h1>
+        <p class="lead text-muted">Learn how to program and use your NFC business card</p>
+      </div>
+    </div>
+
+    <!-- What is NFC -->
+    <div class="row mb-5">
+      <div class="col-lg-8 mx-auto">
+        <div class="card shadow">
+          <div class="card-body">
+            <h3><i class="bi bi-info-circle text-primary"></i> What is NFC?</h3>
+            <p>NFC (Near Field Communication) allows your phone to read and write data from physical tags. With an NFC
+              business card, people can simply tap their phone to your card to instantly access your digital profile!
+            </p>
+
+            <div class="row mt-4">
+              <div class="col-md-4 text-center mb-3">
+                <i class="bi bi-broadcast display-3 text-primary"></i>
+                <h5 class="mt-2">Wireless</h5>
+                <p class="small">No physical contact needed</p>
+              </div>
+              <div class="col-md-4 text-center mb-3">
+                <i class="bi bi-lightning-charge display-3 text-warning"></i>
+                <h5 class="mt-2">Instant</h5>
+                <p class="small">Works in milliseconds</p>
+              </div>
+              <div class="col-md-4 text-center mb-3">
+                <i class="bi bi-shield-check display-3 text-success"></i>
+                <h5 class="mt-2">Secure</h5>
+                <p class="small">Short-range technology</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Supported Devices -->
+    <div class="row mb-5">
+      <div class="col-lg-10 mx-auto">
+        <h3 class="mb-4"><i class="bi bi-phone text-primary"></i> Supported Devices</h3>
+
+        <div class="row">
+          <!-- Android -->
+          <div class="col-md-6 mb-4">
+            <div class="card device-card shadow h-100">
+              <div class="card-body">
+                <h4><i class="bi bi-android2 text-success"></i> Android</h4>
+                <p><strong>Writing NFC Tags:</strong></p>
+                <ul>
+                  <li>Use Chrome browser (built-in support)</li>
+                  <li>Works on most Android phones with NFC</li>
+                  <li>Android 7.0+ recommended</li>
+                </ul>
+                <p><strong>Reading NFC Tags:</strong></p>
+                <ul>
+                  <li>Automatically opens URL when tapped</li>
+                  <li>No app installation required</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- iOS -->
+          <div class="col-md-6 mb-4">
+            <div class="card device-card shadow h-100">
+              <div class="card-body">
+                <h4><i class="bi bi-apple text-dark"></i> iOS (iPhone)</h4>
+                <p><strong>Writing NFC Tags:</strong></p>
+                <ul>
+                  <li>Use "Shortcuts" app or third-party apps</li>
+                  <li>iPhone 7+ and iOS 13+ supported</li>
+                  <li>Apps: NFC Tools, NFC TagWriter</li>
+                </ul>
+                <p><strong>Reading NFC Tags:</strong></p>
+                <ul>
+                  <li>iPhone XS/XR+ automatically reads tags</li>
+                  <li>Older iPhones need to open Camera app</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Guide for Android -->
+    <div class="row mb-5">
+      <div class="col-lg-10 mx-auto">
+        <h3 class="mb-4"><i class="bi bi-list-ol text-primary"></i> Android: Step-by-Step</h3>
+
+        <div class="card step-card shadow mb-3">
+          <div class="card-body">
+            <h5><i class="bi bi-1-circle text-primary"></i> Enable NFC on Your Phone</h5>
+            <ol>
+              <li>Go to Settings > Connected devices</li>
+              <li>Tap "Connection preferences" > NFC</li>
+              <li>Toggle NFC ON</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card step-card shadow mb-3">
+          <div class="card-body">
+            <h5><i class="bi bi-2-circle text-primary"></i> Open the NFC Writer</h5>
+            <ol>
+              <li>Open Chrome browser on your Android device</li>
+              <li>Login to your dashboard</li>
+              <li>Click "Write NFC Tag" from dashboard</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card step-card shadow mb-3">
+          <div class="card-body">
+            <h5><i class="bi bi-3-circle text-primary"></i> Select Your Profile</h5>
+            <ol>
+              <li>Choose which profile to write</li>
+              <li>Select context (optional)</li>
+              <li>Review the URL that will be written</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card step-card shadow mb-3">
+          <div class="card-body">
+            <h5><i class="bi bi-4-circle text-primary"></i> Write to NFC Tag</h5>
+            <ol>
+              <li>Click "Write to NFC Tag" button</li>
+              <li>Grant NFC permission when prompted</li>
+              <li>Hold your blank NFC tag near phone's NFC antenna</li>
+              <li>Wait for success message</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="card step-card shadow mb-3">
+          <div class="card-body">
+            <h5><i class="bi bi-5-circle text-primary"></i> Test Your Tag</h5>
+            <ol>
+              <li>Click "Read NFC Tag" button</li>
+              <li>Tap your programmed tag</li>
+              <li>Verify the profile information</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS Alternative -->
+    <div class="row mb-5">
+      <div class="col-lg-10 mx-auto">
+        <div class="card shadow">
+          <div class="card-body">
+            <h3><i class="bi bi-apple text-dark"></i> iOS Alternative Methods</h3>
+
+            <h5 class="mt-4">Method 1: Using Shortcuts App</h5>
+            <ol>
+              <li>Open the "Shortcuts" app (pre-installed on iOS)</li>
+              <li>Tap "Automation" > "+" > "Create Personal Automation"</li>
+              <li>Scroll down and select "NFC"</li>
+              <li>Tap "Scan" and hold your NFC tag near iPhone</li>
+              <li>Add action: "Open URL"</li>
+              <li>Paste your profile URL from dashboard</li>
+              <li>Disable "Ask Before Running"</li>
+            </ol>
+
+            <h5 class="mt-4">Method 2: Using Third-Party Apps</h5>
+            <p>Download one of these apps from App Store:</p>
+            <ul>
+              <li><strong>NFC Tools</strong> - Free, easy to use</li>
+              <li><strong>NFC TagWriter by NXP</strong> - Professional features</li>
+              <li><strong>GoToTags</strong> - Advanced options</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommended Tags -->
+    <div class="row mb-5">
+      <div class="col-lg-10 mx-auto">
+        <h3 class="mb-4"><i class="bi bi-tags text-primary"></i> Recommended NFC Tags</h3>
+
+        <div class="table-responsive">
+          <table class="table table-bordered">
+            <thead class="table-light">
+              <tr>
+                <th>Tag Type</th>
+                <th>Memory</th>
+                <th>Best For</th>
+                <th>Price Range</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>NTAG213</strong></td>
+                <td>144 bytes</td>
+                <td>Business cards, stickers</td>
+                <td>$0.20 - $0.50</td>
+              </tr>
+              <tr>
+                <td><strong>NTAG215</strong></td>
+                <td>504 bytes</td>
+                <td>Business cards with more data</td>
+                <td>$0.30 - $0.70</td>
+              </tr>
+              <tr>
+                <td><strong>NTAG216</strong></td>
+                <td>888 bytes</td>
+                <td>Premium cards, advanced features</td>
+                <td>$0.40 - $1.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="alert alert-info">
+          <i class="bi bi-lightbulb"></i> <strong>Tip:</strong> NTAG213 is perfect for business cards as it's affordable
+          and has enough memory for URLs.
+        </div>
+      </div>
+    </div>
+
+    <!-- Troubleshooting -->
+    <div class="row mb-5">
+      <div class="col-lg-10 mx-auto">
+        <div class="card shadow">
+          <div class="card-body">
+            <h3><i class="bi bi-tools text-primary"></i> Troubleshooting</h3>
+
+            <div class="accordion" id="troubleshootingAccordion">
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                    NFC not working on Android?
+                  </button>
+                </h2>
+                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#troubleshootingAccordion">
+                  <div class="accordion-body">
+                    <ul>
+                      <li>Check if NFC is enabled in Settings</li>
+                      <li>Try removing phone case (can interfere with signal)</li>
+                      <li>Find your phone's NFC antenna location (usually near camera)</li>
+                      <li>Make sure Chrome has NFC permissions</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#faq2">
+                    Tag not writing?
+                  </button>
+                </h2>
+                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                  <div class="accordion-body">
+                    <ul>
+                      <li>Ensure tag is writable (not locked)</li>
+                      <li>Try a different tag (may be defective)</li>
+                      <li>Hold tag steady for 2-3 seconds</li>
+                      <li>Position tag flat against phone back</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <div class="accordion-item">
+                <h2 class="accordion-header">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#faq3">
+                    iPhone not reading tag?
+                  </button>
+                </h2>
+                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#troubleshootingAccordion">
+                  <div class="accordion-body">
+                    <ul>
+                      <li>Ensure iPhone is unlocked and screen is on</li>
+                      <li>For older iPhones, hold tag near camera</li>
+                      <li>Make sure tag is programmed with URL (not empty)</li>
+                      <li>Try tapping tag to different parts of phone back</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="row">
+      <div class="col-lg-8 mx-auto text-center">
+        <div class="card bg-primary text-white shadow">
+          <div class="card-body p-5">
+            <h3>Ready to Create Your NFC Business Card?</h3>
+            <p class="mb-4">Get started by programming your first NFC tag!</p>
+            <a th:href="@{/nfc/write}" class="btn btn-light btn-lg">
+              <i class="bi bi-broadcast"></i> Write NFC Tag Now
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>

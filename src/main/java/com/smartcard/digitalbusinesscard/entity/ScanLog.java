@@ -10,16 +10,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 
 /**
  * Entity representing a scan log entry
  */
 @Entity
 @Table(name = "scan_logs")
-@Data
-@NoArgsConstructor
 public class ScanLog {
 
     @Id
@@ -44,4 +40,74 @@ public class ScanLog {
 
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
+
+    // Constructors
+    public ScanLog() {
+    }
+
+    public ScanLog(Profile profile, String deviceInfo, String ipAddress, String location, String context, LocalDateTime timestamp) {
+        this.profile = profile;
+        this.deviceInfo = deviceInfo;
+        this.ipAddress = ipAddress;
+        this.location = location;
+        this.context = context;
+        this.timestamp = timestamp;
+    }
+
+    // Getters and Setters
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Profile getProfile() {
+        return profile;
+    }
+
+    public void setProfile(Profile profile) {
+        this.profile = profile;
+    }
+
+    public String getDeviceInfo() {
+        return deviceInfo;
+    }
+
+    public void setDeviceInfo(String deviceInfo) {
+        this.deviceInfo = deviceInfo;
+    }
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(String ipAddress) {
+        this.ipAddress = ipAddress;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+
+    public String getContext() {
+        return context;
+    }
+
+    public void setContext(String context) {
+        this.context = context;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
+    }
 }

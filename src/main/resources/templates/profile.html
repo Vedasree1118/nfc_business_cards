@@ -20,6 +20,7 @@
       <div class="col-lg-8">
         <!-- Profile Card -->
         <div class="card shadow-lg border-0">
+          <!-- Header -->
           <div class="card-header bg-gradient text-white text-center py-4"
             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
             <div class="profile-avatar mb-3">
@@ -39,58 +40,61 @@
             <div class="row mb-4">
               <div class="col-md-6">
                 <div class="d-flex align-items-center mb-2">
-                  <i class="bi bi-envelope-fill text-primary me-3"></i>
-                  <a th:href="'mailto:' + ${profile.email}" th:text="${profile.email}"
-                    class="text-decoration-none">email@example.com</a>
+                  <i class="bi bi-envelope-fill text-primary me-2"></i>
+                  <a th:href="'mailto:' + ${profile.email}" th:text="${profile.email}">email@example.com</a>
                 </div>
               </div>
-              <div class="col-md-6" th:if="${profile.phone}">
+              <div class="col-md-6" th:if="${profile.phone != null and !#strings.isEmpty(profile.phone)}">
                 <div class="d-flex align-items-center mb-2">
-                  <i class="bi bi-telephone-fill text-primary me-3"></i>
-                  <a th:href="'tel:' + ${profile.phone}" th:text="${profile.phone}" class="text-decoration-none">+1
-                    (555) 123-4567</a>
+                  <i class="bi bi-telephone-fill text-primary me-2"></i>
+                  <a th:href="'tel:' + ${profile.phone}" th:text="${profile.phone}">+1234567890</a>
                 </div>
               </div>
             </div>
 
             <!-- About Section -->
-            <div class="mb-4" th:if="${contextualBio}">
+            <div class="mb-4">
               <h5 class="text-primary border-bottom pb-2 mb-3">
-                <i class="bi bi-person-lines-fill"></i> About
-                <span th:if="${context}" class="badge bg-secondary ms-2" th:text="${context}">Context</span>
+                <i class="bi bi-person-fill"></i> About
+                <span th:if="${context != null and !#strings.isEmpty(context)}" class="badge bg-secondary ms-2"
+                  th:text="${context}">Context</span>
               </h5>
               <p class="text-muted" th:text="${contextualBio}">About information goes here...</p>
             </div>
 
             <!-- Skills -->
-            <div class="mb-4" th:if="${profile.skills}">
+            <div class="mb-4" th:if="${profile.skills != null and !#strings.isEmpty(profile.skills)}">
               <h5 class="text-primary border-bottom pb-2 mb-3">
                 <i class="bi bi-gear-fill"></i> Skills
               </h5>
               <div class="skills-container">
-                <span th:each="skill, iterStat : ${#strings.listSplit(profile.skills, ',')}"
-                  class="badge bg-light text-dark border me-2 mb-2 py-2 px-3"
-                  th:text="${#strings.trim(skill)}">Skill</span>
+                <span th:each="skill : ${#strings.listSplit(profile.skills, ',')}" 
+      class="badge bg-light text-dark border me-2 mb-2 py-2 px-3" 
+      th:text="${#strings.trim(skill)}">Skill</span>
+
+
               </div>
             </div>
 
             <!-- Social Links -->
-            <div class="mb-4" th:if="${profile.linkedin or profile.github or profile.portfolio}">
+            <div class="mb-4"
+              th:if="${(profile.linkedin != null and !#strings.isEmpty(profile.linkedin)) or (profile.github != null and !#strings.isEmpty(profile.github)) or (profile.portfolio != null and !#strings.isEmpty(profile.portfolio))}">
               <h5 class="text-primary border-bottom pb-2 mb-3">
                 <i class="bi bi-link-45deg"></i> Connect With Me
               </h5>
               <div class="row">
-                <div class="col-md-4 mb-3" th:if="${profile.linkedin}">
+                <div class="col-md-4 mb-3" th:if="${profile.linkedin != null and !#strings.isEmpty(profile.linkedin)}">
                   <a th:href="${profile.linkedin}" target="_blank" class="btn btn-outline-primary w-100">
                     <i class="bi bi-linkedin"></i> LinkedIn
                   </a>
                 </div>
-                <div class="col-md-4 mb-3" th:if="${profile.github}">
+                <div class="col-md-4 mb-3" th:if="${profile.github != null and !#strings.isEmpty(profile.github)}">
                   <a th:href="${profile.github}" target="_blank" class="btn btn-outline-dark w-100">
                     <i class="bi bi-github"></i> GitHub
                   </a>
                 </div>
-                <div class="col-md-4 mb-3" th:if="${profile.portfolio}">
+                <div class="col-md-4 mb-3"
+                  th:if="${profile.portfolio != null and !#strings.isEmpty(profile.portfolio)}">
                   <a th:href="${profile.portfolio}" target="_blank" class="btn btn-outline-success w-100">
                     <i class="bi bi-globe"></i> Portfolio
                   </a>
@@ -107,7 +111,7 @@
                     <i class="bi bi-envelope-fill"></i> Send Email
                   </a>
                 </div>
-                <div class="col-md-6 mb-2" th:if="${profile.phone}">
+                <div class="col-md-6 mb-2" th:if="${profile.phone != null and !#strings.isEmpty(profile.phone)}">
                   <a th:href="'tel:' + ${profile.phone}" class="btn btn-success w-100">
                     <i class="bi bi-telephone-fill"></i> Call Now
                   </a>
@@ -125,7 +129,7 @@
         </div>
 
         <!-- Context Information -->
-        <div class="text-center mt-4" th:if="${context}">
+        <div class="text-center mt-4" th:if="${context != null and !#strings.isEmpty(context)}">
           <div class="alert alert-info">
             <i class="bi bi-info-circle"></i>
             This profile is optimized for <strong th:text="${context}">context</strong> viewing.

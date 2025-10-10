@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
   <meta charset="UTF-8">
@@ -7,102 +7,205 @@
   <title>Dashboard - Digital Business Card</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+  <style>
+    .profile-card {
+      transition: transform 0.2s;
+      border: none;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .profile-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .action-btn {
+      margin: 2px;
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    .nfc-badge {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      display: inline-block;
+      margin-top: 8px;
+    }
+
+    .btn-outline-purple {
+      color: #764ba2;
+      border-color: #764ba2;
+    }
+
+    .btn-outline-purple:hover {
+      background-color: #764ba2;
+      color: white;
+    }
+  </style>
 </head>
 
-<body>
+<body class="bg-light">
   <!-- Navigation -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
       <a class="navbar-brand" th:href="@{/dashboard}">
         <i class="bi bi-person-badge"></i> Digital Business Card
       </a>
-
       <div class="navbar-nav ms-auto">
-        <span class="navbar-text me-3">
-          Welcome, <span sec:authentication="name"></span>
+        <span class="navbar-text text-white me-3">
+          Welcome, <strong th:text="${user.username}">User</strong>
         </span>
-        <form class="d-inline" th:action="@{/logout}" method="post">
-          <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+        <form th:action="@{/logout}" method="post" class="d-inline">
+          <button type="submit" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-box-arrow-right"></i> Logout
+          </button>
         </form>
       </div>
     </div>
   </nav>
 
+  <!-- Main Content -->
   <div class="container my-5">
-    <div class="row">
-      <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-          <h1 class="h2">My Profiles</h1>
-          <a th:href="@{/dashboard/profile/edit}" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Create New Profile
-          </a>
-        </div>
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2><i class="bi bi-grid-3x3-gap-fill"></i> My Profiles</h2>
+      <a th:href="@{/dashboard/profile/new}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Create New Profile
+      </a>
+    </div>
 
-        <!-- Profiles Grid -->
-        <div class="row" th:if="${profiles != null and !profiles.isEmpty()}">
-          <div class="col-md-6 col-lg-4 mb-4" th:each="profile : ${profiles}">
-            <div class="card shadow-sm h-100">
-              <div class="card-header bg-primary text-white">
-                <h5 class="card-title mb-0" th:text="${profile.name}">Profile Name</h5>
-                <small th:text="${profile.designation}">Designation</small>
-              </div>
-              <div class="card-body">
-                <p class="card-text">
-                  <i class="bi bi-envelope text-muted"></i> <span th:text="${profile.email}">email@example.com</span>
-                </p>
-                <p class="card-text" th:if="${profile.phone}">
-                  <i class="bi bi-telephone text-muted"></i> <span th:text="${profile.phone}">Phone</span>
-                </p>
-                <p class="card-text text-muted" th:if="${profile.about}">
-                  <span th:text="${#strings.abbreviate(profile.about, 100)}">About...</span>
-                </p>
-              </div>
-              <div class="card-footer bg-light">
-                <div class="btn-group w-100" role="group">
-                  <a th:href="@{'/profile/' + ${profile.id}}" class="btn btn-outline-primary btn-sm" target="_blank">
-                    <i class="bi bi-eye"></i> View
-                  </a>
-                  <a th:href="@{'/dashboard/profile/edit?id=' + ${profile.id}}"
-                    class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-pencil"></i> Edit
-                  </a>
-                  <a th:href="@{'/dashboard/analytics/' + ${profile.id}}" class="btn btn-outline-info btn-sm">
-                    <i class="bi bi-graph-up"></i> Analytics
-                  </a>
-                </div>
-                <div class="btn-group w-100 mt-2" role="group">
-                  <a th:href="@{'/dashboard/qr/' + ${profile.id}}" class="btn btn-outline-success btn-sm">
-                    <i class="bi bi-qr-code"></i> QR Code
-                  </a>
-                  <a th:href="@{'/dashboard/pdf/' + ${profile.id}}" class="btn btn-outline-warning btn-sm">
-                    <i class="bi bi-file-earmark-pdf"></i> PDF
-                  </a>
-                  <form th:action="@{'/dashboard/profile/delete/' + ${profile.id}}" method="post" class="d-inline"
-                    onsubmit="return confirm('Are you sure you want to delete this profile?')">
-                    <button type="submit" class="btn btn-outline-danger btn-sm">
-                      <i class="bi bi-trash"></i> Delete
-                    </button>
-                  </form>
-                </div>
-              </div>
+    <!-- Profiles Grid -->
+    <div class="row g-4" th:if="${profiles != null and !profiles.isEmpty()}">
+      <div class="col-md-6 col-lg-4" th:each="profile : ${profiles}">
+        <div class="card profile-card h-100">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h5 class="card-title" th:text="${profile.name}">Profile Name</h5>
+              <span class="nfc-badge">
+                <i class="bi bi-broadcast"></i> NFC Ready
+              </span>
+            </div>
+            <p class="card-text text-muted mb-1">
+              <i class="bi bi-briefcase"></i>
+              <span th:text="${profile.designation} ?: 'No designation'">Designation</span>
+            </p>
+            <p class="card-text text-muted mb-3">
+              <i class="bi bi-envelope"></i>
+              <span th:text="${profile.email}">Email</span>
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="d-flex flex-wrap gap-1">
+              <!-- View Profile -->
+              <a th:href="@{/profile/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-primary action-btn"
+                title="View Profile">
+                <i class="bi bi-eye"></i> View
+              </a>
+
+              <!-- Edit Profile -->
+              <a th:href="@{/dashboard/profile/edit/{id}(id=${profile.id})}"
+                class="btn btn-sm btn-outline-secondary action-btn" title="Edit Profile">
+                <i class="bi bi-pencil"></i> Edit
+              </a>
+
+              <!-- NFC Write Button - FIXED! -->
+              <button class="btn btn-sm btn-outline-purple action-btn nfc-write-btn"
+                th:attr="data-profile-id=${profile.id}" title="Write to NFC Tag">
+                <i class="bi bi-broadcast"></i> NFC
+              </button>
+
+              <!-- QR Code -->
+              <a th:href="@{/dashboard/qr/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-success action-btn"
+                title="Download QR Code">
+                <i class="bi bi-qr-code"></i> QR
+              </a>
+
+              <!-- PDF -->
+              <a th:href="@{/dashboard/pdf/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-danger action-btn"
+                title="Download PDF">
+                <i class="bi bi-file-pdf"></i> PDF
+              </a>
+
+              <!-- VCard -->
+              <a th:href="@{/dashboard/vcard/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-info action-btn"
+                title="Download VCard">
+                <i class="bi bi-person-vcard"></i> VCF
+              </a>
+
+              <!-- Analytics -->
+              <a th:href="@{/dashboard/analytics/{id}(id=${profile.id})}"
+                class="btn btn-sm btn-outline-warning action-btn" title="View Analytics">
+                <i class="bi bi-graph-up"></i> Analytics
+              </a>
+
+              <!-- Delete -->
+              <form th:action="@{/dashboard/profile/delete/{id}(id=${profile.id})}" method="post" class="d-inline"
+                onsubmit="return confirm('Are you sure you want to delete this profile?');">
+                <button type="submit" class="btn btn-sm btn-outline-danger action-btn" title="Delete Profile">
+                  <i class="bi bi-trash"></i> Delete
+                </button>
+              </form>
             </div>
           </div>
-        </div>
 
-        <!-- Empty State -->
-        <div th:if="${profiles == null or profiles.isEmpty()}" class="text-center py-5">
-          <i class="bi bi-person-badge text-muted" style="font-size: 4rem;"></i>
-          <h3 class="text-muted mt-3">No profiles yet</h3>
-          <p class="text-muted">Create your first digital business card profile to get started.</p>
-          <a th:href="@{/dashboard/profile/edit}" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Create Your First Profile
-          </a>
+          <!-- Profile Footer -->
+          <div class="card-footer text-muted small">
+            Created: <span th:text="${#temporals.format(profile.createdAt, 'MMM dd, yyyy')}">Date</span>
+          </div>
         </div>
       </div>
     </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" th:if="${profiles == null or profiles.isEmpty()}">
+      <i class="bi bi-inbox text-muted" style="font-size: 5rem;"></i>
+      <h3 class="mt-3">No Profiles Yet</h3>
+      <p class="text-muted">Create your first digital business card to get started!</p>
+      <a th:href="@{/dashboard/profile/new}" class="btn btn-primary btn-lg mt-3">
+        <i class="bi bi-plus-circle"></i> Create Your First Profile
+      </a>
+    </div>
   </div>
 
+  <!-- Footer -->
+  <footer class="text-center text-muted py-4 mt-5">
+    <p>&copy; 2024 Digital Business Card. All rights reserved.</p>
+  </footer>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Load NFC Script -->
+  <script src="/js/nfc.js"></script>
+
+  <!-- NFC Button Event Listeners - FIXED! -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Attach click handlers to all NFC buttons
+      const nfcButtons = document.querySelectorAll('.nfc-write-btn');
+
+      nfcButtons.forEach(button => {
+        button.addEventListener('click', function () {
+          const profileId = this.getAttribute('data-profile-id');
+          console.log('NFC button clicked for profile:', profileId);
+
+          if (window.nfcManager) {
+            window.nfcManager.writeTag(profileId);
+          } else {
+            console.error('NFC Manager not loaded');
+            alert('NFC functionality is loading. Please try again in a moment.');
+          }
+        });
+      });
+
+      console.log('NFC buttons initialized:', nfcButtons.length);
+    });
+  </script>
 </body>
 
 </html>

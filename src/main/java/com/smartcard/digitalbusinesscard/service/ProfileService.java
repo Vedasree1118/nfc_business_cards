@@ -9,16 +9,18 @@ import com.smartcard.digitalbusinesscard.entity.Profile;
 import com.smartcard.digitalbusinesscard.entity.User;
 import com.smartcard.digitalbusinesscard.repository.ProfileRepository;
 
-import lombok.RequiredArgsConstructor;
-
 /**
  * Service class for Profile-related operations
  */
 @Service
-@RequiredArgsConstructor
 public class ProfileService {
 
     private final ProfileRepository profileRepository;
+
+    // Manual constructor injection (replaces @RequiredArgsConstructor)
+    public ProfileService(ProfileRepository profileRepository) {
+        this.profileRepository = profileRepository;
+    }
 
     /**
      * Get all profiles for a user
@@ -67,24 +69,29 @@ public class ProfileService {
     }
 
     /**
-     * Get contextual bio based on context parameter
+     * Delete a profile by entity
+     */
+    public void deleteProfile(Profile profile) {
+        profileRepository.delete(profile);
+    }
+
+    /**
+     * Get contextual bio based on the context parameter
      */
     public String getContextualBio(Profile profile, String context) {
-        if (context == null || context.isEmpty()) {
-            return profile.getAbout() != null ? profile.getAbout() : "No bio available";
+        if (context == null) {
+            return profile.getAbout();
         }
 
         return switch (context.toLowerCase()) {
-            case "recruiter" -> profile.getRecruiterBio() != null && !profile.getRecruiterBio().isEmpty()
-                    ? profile.getRecruiterBio()
-                    : profile.getAbout();
-            case "client" -> profile.getClientBio() != null && !profile.getClientBio().isEmpty()
-                    ? profile.getClientBio()
-                    : profile.getAbout();
-            case "professor" -> profile.getProfessorBio() != null && !profile.getProfessorBio().isEmpty()
-                    ? profile.getProfessorBio()
-                    : profile.getAbout();
-            default -> profile.getAbout() != null ? profile.getAbout() : "No bio available";
+            case "recruiter" ->
+                profile.getRecruiterBio() != null ? profile.getRecruiterBio() : profile.getAbout();
+            case "client" ->
+                profile.getClientBio() != null ? profile.getClientBio() : profile.getAbout();
+            case "professor" ->
+                profile.getProfessorBio() != null ? profile.getProfessorBio() : profile.getAbout();
+            default ->
+                profile.getAbout();
         };
     }
 }

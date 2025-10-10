@@ -1,112 +1,276 @@
 package com.smartcard.digitalbusinesscard.controller;
 
-import com.google.zxing.WriterException;
-import com.lowagie.text.DocumentException;
-import com.smartcard.digitalbusinesscard.entity.Profile;
-import com.smartcard.digitalbusinesscard.entity.ScanLog;
-import com.smartcard.digitalbusinesscard.entity.User;
-import com.smartcard.digitalbusinesscard.service.*;
-import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import com.google.zxing.WriterException;
+import com.lowagie.text.DocumentException;
+import com.smartcard.digitalbusinesscard.entity.Profile;
+import com.smartcard.digitalbusinesscard.entity.ScanLog;
+import com.smartcard.digitalbusinesscard.entity.User;
+import com.smartcard.digitalbusinesscard.service.AnalyticsService;
+import com.smartcard.digitalbusinesscard.service.FileUploadService;
+import com.smartcard.digitalbusinesscard.service.PDFService;
+import com.smartcard.digitalbusinesscard.service.ProfileService;
+import com.smartcard.digitalbusinesscard.service.QRService;
+import com.smartcard.digitalbusinesscard.service.UserService;
+import com.smartcard.digitalbusinesscard.service.VCardService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Controller for dashboard and profile management
  */
 @Controller
 @RequestMapping("/dashboard")
-@RequiredArgsConstructor
 public class DashboardController {
 
     private final ProfileService profileService;
     private final UserService userService;
-    private final AnalyticsService analyticsService;
     private final QRService qrService;
+    private final VCardService vCardService;
     private final PDFService pdfService;
+    private final AnalyticsService analyticsService;
+    private final FileUploadService fileUploadService;
+
+    public DashboardController(ProfileService profileService, UserService userService,
+            QRService qrService, VCardService vCardService,
+            PDFService pdfService, AnalyticsService analyticsService,
+            FileUploadService fileUploadService) {
+        this.profileService = profileService;
+        this.userService = userService;
+        this.qrService = qrService;
+        this.vCardService = vCardService;
+        this.pdfService = pdfService;
+        this.analyticsService = analyticsService;
+        this.fileUploadService = fileUploadService;
+    }
 
     /**
-     * Dashboard home page
+     * Display dashboard home
      */
     @GetMapping
     public String dashboard(Authentication authentication, Model model) {
         User user = getCurrentUser(authentication);
         List<Profile> profiles = profileService.getProfilesByUser(user);
-
         model.addAttribute("profiles", profiles);
         model.addAttribute("user", user);
-
         return "dashboard";
     }
 
     /**
-     * Show profile creation/edit form
+     * Show form to create new profile
      */
-    @GetMapping("/profile/edit")
-    public String editProfile(@RequestParam(required = false) Long id,
-            Authentication authentication,
-            Model model) {
-
-        User user = getCurrentUser(authentication);
-        Profile profile;
-
-        if (id != null) {
-            Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
-            if (profileOpt.isEmpty()) {
-                return "redirect:/dashboard";
-            }
-            profile = profileOpt.get();
-        } else {
-            profile = new Profile();
-            profile.setUser(user);
-        }
-
-        model.addAttribute("profile", profile);
-        model.addAttribute("isEdit", id != null);
-
+    @GetMapping("/profile/new")
+    public String newProfileForm(Model model) {
+        model.addAttribute("profile", new Profile());
+        model.addAttribute("isEdit", false);
         return "profile-edit";
     }
 
     /**
-     * Save profile
+     * Show form to edit existing profile
+     */
+    @GetMapping("/profile/edit/{id}")
+    public String editProfileForm(@PathVariable Long id, Authentication authentication, Model model) {
+        User user = getCurrentUser(authentication);
+        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
+
+        if (profileOpt.isEmpty()) {
+            return "redirect:/dashboard";
+        }
+
+        model.addAttribute("profile", profileOpt.get());
+        model.addAttribute("isEdit", true);
+        return "profile-edit";
+    }
+
+    /**
+     * Save profile (create or update)
      */
     @PostMapping("/profile/save")
     public String saveProfile(@ModelAttribute Profile profile,
-            Authentication authentication) {
+            @RequestParam(required = false) MultipartFile profilePictureFile,
+            @RequestParam(required = false) MultipartFile companyLogoFile,
+            Authentication authentication,
+            Model model) {
+        try {
+            User user = getCurrentUser(authentication);
+            Profile profileToSave;
 
-        User user = getCurrentUser(authentication);
-        profile.setUser(user);
+            // If editing existing profile
+            if (profile.getId() != null) {
+                Optional<Profile> existingOpt = profileService.getProfileByIdAndUser(profile.getId(), user);
 
-        profileService.saveProfile(profile);
+                if (existingOpt.isEmpty()) {
+                    model.addAttribute("error", "Profile not found or access denied");
+                    model.addAttribute("profile", profile);
+                    model.addAttribute("isEdit", true);
+                    return "profile-edit";
+                }
 
-        return "redirect:/dashboard";
+                // Get existing profile and update fields
+                profileToSave = existingOpt.get();
+
+                // Update all fields from form
+                profileToSave.setName(profile.getName());
+                profileToSave.setEmail(profile.getEmail());
+                profileToSave.setPhone(profile.getPhone());
+                profileToSave.setDesignation(profile.getDesignation());
+                profileToSave.setAbout(profile.getAbout());
+                profileToSave.setSkills(profile.getSkills());
+                profileToSave.setLinkedin(profile.getLinkedin());
+                profileToSave.setGithub(profile.getGithub());
+                profileToSave.setPortfolio(profile.getPortfolio());
+                profileToSave.setRecruiterBio(profile.getRecruiterBio());
+                profileToSave.setClientBio(profile.getClientBio());
+                profileToSave.setProfessorBio(profile.getProfessorBio());
+
+                // User is already set, just update timestamp
+                profileToSave.setUpdatedAt(LocalDateTime.now());
+
+            } else {
+                // New profile
+                profileToSave = profile;
+                profileToSave.setUser(user);
+                profileToSave.setCreatedAt(LocalDateTime.now());
+                profileToSave.setUpdatedAt(LocalDateTime.now());
+            }
+
+            // Handle file uploads
+            if (profilePictureFile != null && !profilePictureFile.isEmpty()) {
+                String picturePath = fileUploadService.saveProfilePicture(profilePictureFile);
+                profileToSave.setProfilePicture(picturePath);
+            }
+
+            if (companyLogoFile != null && !companyLogoFile.isEmpty()) {
+                String logoPath = fileUploadService.saveCompanyLogo(companyLogoFile);
+                profileToSave.setCompanyLogo(logoPath);
+            }
+
+            // Save profile
+            profileService.saveProfile(profileToSave);
+
+            return "redirect:/dashboard";
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            model.addAttribute("error", "Failed to save profile: " + e.getMessage());
+            model.addAttribute("profile", profile);
+            model.addAttribute("isEdit", profile.getId() != null);
+            return "profile-edit";
+        }
     }
 
     /**
      * Delete profile
      */
     @PostMapping("/profile/delete/{id}")
-    public String deleteProfile(@PathVariable Long id,
-            Authentication authentication) {
-
+    public String deleteProfile(@PathVariable Long id, Authentication authentication) {
         User user = getCurrentUser(authentication);
         Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
 
         if (profileOpt.isPresent()) {
-            profileService.deleteProfile(id);
+            profileService.deleteProfile(profileOpt.get());
         }
 
         return "redirect:/dashboard";
+    }
+
+    /**
+     * Generate and download QR code
+     */
+    @GetMapping("/qr/{id}")
+    public ResponseEntity<byte[]> generateQRCode(@PathVariable Long id,
+            @RequestParam(required = false) String context,
+            Authentication authentication,
+            HttpServletRequest request) throws WriterException, IOException {
+
+        User user = getCurrentUser(authentication);
+        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
+
+        if (profileOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+        String profileUrl = qrService.generateProfileUrl(baseUrl, id, context);
+
+        byte[] qrCodeBytes = qrService.generateQRCode(profileUrl);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=qr-code-" + id + ".png")
+                .contentType(MediaType.IMAGE_PNG)
+                .body(qrCodeBytes);
+    }
+
+    /**
+     * Generate and download vCard
+     */
+    @GetMapping("/vcard/{id}")
+    public ResponseEntity<String> generateVCard(@PathVariable Long id, Authentication authentication) {
+        User user = getCurrentUser(authentication);
+        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
+
+        if (profileOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Profile profile = profileOpt.get();
+        String vcard = vCardService.generateVCard(profile);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=contact-" + profile.getName().replaceAll(" ", "-") + ".vcf")
+                .contentType(MediaType.TEXT_PLAIN)
+                .body(vcard);
+    }
+
+    /**
+     * Generate and download PDF resume
+     */
+    @GetMapping("/pdf/{id}")
+    public ResponseEntity<byte[]> generatePDF(@PathVariable Long id,
+            Authentication authentication) throws DocumentException {
+
+        User user = getCurrentUser(authentication);
+        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
+
+        if (profileOpt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Profile profile = profileOpt.get();
+
+        byte[] pdfBytes;
+        try {
+            pdfBytes = pdfService.generatePDF(profile);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to generate PDF", e);
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=resume-" + profile.getName().replaceAll(" ", "-") + ".pdf")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 
     /**
@@ -138,71 +302,11 @@ public class DashboardController {
     }
 
     /**
-     * Generate and download QR code
-     */
-    @GetMapping("/qr/{id}")
-    public ResponseEntity<byte[]> generateQR(@PathVariable Long id,
-            @RequestParam(required = false) String context,
-            Authentication authentication,
-            HttpServletRequest request) {
-
-        User user = getCurrentUser(authentication);
-        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
-
-        if (profileOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        try {
-            String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-            String profileUrl = qrService.generateProfileUrl(baseUrl, id, context);
-            byte[] qrCode = qrService.generateQRCode(profileUrl);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.IMAGE_PNG);
-            headers.setContentDispositionFormData("attachment", "profile-" + id + "-qr.png");
-
-            return ResponseEntity.ok().headers(headers).body(qrCode);
-
-        } catch (WriterException | IOException e) {
-            return ResponseEntity.internalServerError().build();
-        }
-    }
-
-    /**
-     * Generate and download PDF resume
-     */
-    @GetMapping("/pdf/{id}")
-    public ResponseEntity<byte[]> generatePDF(@PathVariable Long id,
-            Authentication authentication) {
-
-        User user = getCurrentUser(authentication);
-        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(id, user);
-
-        if (profileOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-
-        try {
-            Profile profile = profileOpt.get();
-            byte[] pdfBytes = pdfService.generateResumePDF(profile);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            headers.setContentDispositionFormData("attachment", profile.getName() + "-resume.pdf");
-
-            return ResponseEntity.ok().headers(headers).body(pdfBytes);
-
-        } catch (DocumentException e) {
-            return ResponseEntity.internalServerError().build();
-        }
-    }
-
-    /**
-     * Get current authenticated user
+     * Helper method to get current user
      */
     private User getCurrentUser(Authentication authentication) {
-        return userService.findByUsername(authentication.getName())
+        String username = authentication.getName();
+        return userService.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
 }
