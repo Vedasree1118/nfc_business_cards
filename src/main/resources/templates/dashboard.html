@@ -276,6 +276,8 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- ✅ Load NFC script FIRST -->
   <script src="/js/nfc.js"></script>
 
   <script th:inline="javascript">
@@ -292,27 +294,18 @@
       const savedMode = localStorage.getItem('profileMode') || 'general';
       setMode(savedMode, false);
 
-      initializeSetModeButtons(); // ✅ NEW!
-      initializeNFCButtons();
-      initializeQRButtons();
+      setTimeout(() => {
+        initializeSetModeButtons();
+        initializeNFCButtons();
+        initializeQRButtons();
+        initializePDFButtons();   // ✅ NEW
+        initializeVCFButtons();   // ✅ NEW
+        console.log('✅ All buttons initialized');
+      }, 500);
     });
 
     /**
-     * Initialize "Set Mode" buttons - Apply current mode to profile
-     */
-    function initializeSetModeButtons() {
-      document.querySelectorAll('.set-mode-btn').forEach(button => {
-        button.addEventListener('click', async function () {
-          const profileId = this.getAttribute('data-profile-id');
-
-          // Just set the mode - don't do anything else
-          await setServerMode(profileId, currentMode);
-        });
-      });
-    }
-
-    /**
-     * Set the active mode (UI only - doesn't save to database)
+     * Set the active mode (UI only)
      */
     function setMode(mode, shouldSave = true) {
       currentMode = mode;
@@ -321,7 +314,6 @@
         localStorage.setItem('profileMode', mode);
       }
 
-      // Update button states
       document.querySelectorAll('.mode-btn').forEach(btn => {
         btn.classList.remove('active');
         if (btn.getAttribute('data-mode') === mode) {
@@ -329,7 +321,6 @@
         }
       });
 
-      // Update display text
       const modeNames = {
         'general': 'General',
         'recruiter': 'Recruiter Mode',
@@ -342,7 +333,7 @@
     }
 
     /**
-     * Set mode on server for specific profile (SAVES TO DATABASE)
+     * Set mode on server (SAVES TO DATABASE)
      */
     async function setServerMode(profileId, mode) {
       try {
@@ -369,42 +360,74 @@
           console.log(`✅ Mode saved to database for profile ${profileId}:`, mode);
           showToast(`✅ Profile mode set to: ${mode.toUpperCase()}`, 'success');
 
-          // Reload to show badge
           setTimeout(() => location.reload(), 1000);
+          return true;
         } else {
           showToast('❌ ' + data.message, 'error');
+          return false;
         }
       } catch (error) {
         console.error('Failed to set mode:', error);
         showToast('❌ Network error. Please try again.', 'error');
+        return false;
       }
     }
 
     /**
-     * Initialize NFC buttons - Sets mode then writes tag
+     * Initialize "Set Mode" buttons
+     */
+    function initializeSetModeButtons() {
+      document.querySelectorAll('.set-mode-btn').forEach(button => {
+        button.addEventListener('click', async function () {
+          const profileId = this.getAttribute('data-profile-id');
+          await setServerMode(profileId, currentMode);
+        });
+      });
+      console.log('✅ Set Mode buttons initialized:', document.querySelectorAll('.set-mode-btn').length);
+    }
+
+    /**
+     * Initialize NFC buttons
      */
     function initializeNFCButtons() {
       document.querySelectorAll('.nfc-write-btn').forEach(button => {
         button.addEventListener('click', async function () {
           const profileId = this.getAttribute('data-profile-id');
 
-          // Save mode to database first
-          await setServerMode(profileId, currentMode);
+          console.log('🔵 NFC button clicked for profile:', profileId, 'Mode:', currentMode);
 
-          // Wait for database update, then write NFC
-          setTimeout(() => {
-            if (window.nfcManager) {
-              window.nfcManager.writeTag(profileId, '');
-            } else {
-              showToast('❌ NFC not available', 'error');
+          // Save mode to database first
+          const saved = await setServerMode(profileId, currentMode);
+
+          if (!saved) {
+            showToast('❌ Failed to save mode', 'error');
+            return;
+          }
+
+          // Wait for database update
+          await new Promise(resolve => setTimeout(resolve, 1500));
+
+          // Check if NFC manager is ready
+          if (window.nfcManager) {
+            console.log('✅ NFC Manager found, writing tag...');
+            try {
+              await window.nfcManager.writeTag(profileId, '');
+              console.log('✅ NFC write completed');
+            } catch (error) {
+              console.error('❌ NFC write failed:', error);
+              showToast('❌ NFC write failed: ' + error.message, 'error');
             }
-          }, 1500);
+          } else {
+            console.error('❌ NFC Manager not found!');
+            showToast('❌ NFC functionality not available. Please refresh the page.', 'error');
+          }
         });
       });
+      console.log('✅ NFC buttons initialized:', document.querySelectorAll('.nfc-write-btn').length);
     }
 
     /**
-     * Initialize QR buttons - Sets mode then downloads QR
+     * Initialize QR buttons
      */
     function initializeQRButtons() {
       document.querySelectorAll('.qr-download-btn').forEach(button => {
@@ -412,15 +435,67 @@
           e.preventDefault();
           const profileId = this.getAttribute('data-profile-id');
 
+          console.log('🔵 QR button clicked for profile:', profileId, 'Mode:', currentMode);
+
           // Save mode to database first
           await setServerMode(profileId, currentMode);
 
-          // Wait for database update, then download QR
-          setTimeout(() => {
-            window.location.href = `/dashboard/qr/${profileId}`;
-          }, 1500);
+          // Wait for database update
+          await new Promise(resolve => setTimeout(resolve, 1500));
+
+          // Download QR
+          window.location.href = `/dashboard/qr/${profileId}`;
         });
       });
+      console.log('✅ QR buttons initialized:', document.querySelectorAll('.qr-download-btn').length);
+    }
+
+    /**
+     * Initialize PDF buttons
+     */
+    function initializePDFButtons() {
+      document.querySelectorAll('a[href^="/dashboard/pdf/"]').forEach(button => {
+        button.addEventListener('click', async function (e) {
+          e.preventDefault();
+          const profileId = this.getAttribute('href').split('/').pop();
+
+          console.log('🔵 PDF button clicked for profile:', profileId, 'Mode:', currentMode);
+
+          // Save mode to database first
+          await setServerMode(profileId, currentMode);
+
+          // Wait for database update
+          await new Promise(resolve => setTimeout(resolve, 1500));
+
+          // Download PDF
+          window.location.href = `/dashboard/pdf/${profileId}`;
+        });
+      });
+      console.log('✅ PDF buttons initialized');
+    }
+
+    /**
+     * Initialize VCF buttons
+     */
+    function initializeVCFButtons() {
+      document.querySelectorAll('a[href^="/dashboard/vcard/"]').forEach(button => {
+        button.addEventListener('click', async function (e) {
+          e.preventDefault();
+          const profileId = this.getAttribute('href').split('/').pop();
+
+          console.log('🔵 VCF button clicked for profile:', profileId, 'Mode:', currentMode);
+
+          // Save mode to database first
+          await setServerMode(profileId, currentMode);
+
+          // Wait for database update
+          await new Promise(resolve => setTimeout(resolve, 1500));
+
+          // Download VCF
+          window.location.href = `/dashboard/vcard/${profileId}`;
+        });
+      });
+      console.log('✅ VCF buttons initialized');
     }
 
     /**

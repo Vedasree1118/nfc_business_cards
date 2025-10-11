@@ -44,10 +44,15 @@ public class VCardService {
             vcard.append("TEL;TYPE=CELL:").append(profile.getPhone()).append("\n");
         }
 
-        // ✅ Use mode-specific bio or general
+        // ✅ Use mode-specific bio
         String bio = getContextualBio(profile);
         if (bio != null && !bio.isEmpty()) {
-            vcard.append("NOTE:").append(bio.replace("\n", "\\n")).append("\n");
+            // Add mode indicator in note
+            String defaultMode = profile.getDefaultMode();
+            String modeLabel = defaultMode != null && !defaultMode.equals("general")
+                    ? "[" + defaultMode.toUpperCase() + " MODE] "
+                    : "";
+            vcard.append("NOTE:").append(modeLabel).append(bio.replace("\n", "\\n")).append("\n");
         }
 
         // URLs
@@ -63,7 +68,7 @@ public class VCardService {
 
         vcard.append("END:VCARD\n");
 
-        log.info("Generated vCard for profile: {}", profile.getName());
+        log.info("Generated vCard for profile: {} (Mode: {})", profile.getName(), profile.getDefaultMode());
         return vcard.toString();
     }
 

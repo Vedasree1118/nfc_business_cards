@@ -272,12 +272,7 @@ public class DashboardController {
 
         Profile profile = profileOpt.get();
 
-        byte[] pdfBytes;
-        try {
-            pdfBytes = pdfService.generatePDF(profile);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to generate PDF", e);
-        }
+        byte[] pdfBytes = pdfService.generatePDF(profile);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,

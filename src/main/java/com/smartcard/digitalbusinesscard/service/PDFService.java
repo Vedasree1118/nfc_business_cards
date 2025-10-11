@@ -1,14 +1,21 @@
 package com.smartcard.digitalbusinesscard.service;
 
-import com.lowagie.text.*;
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+
+import org.springframework.stereotype.Service;
+
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
 import com.lowagie.text.pdf.PdfWriter;
 import com.smartcard.digitalbusinesscard.entity.Profile;
-import org.springframework.stereotype.Service;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 
 /**
  * Service class for PDF generation operations
@@ -16,75 +23,76 @@ import java.io.IOException;
 @Service
 public class PDFService {
 
-    private static final Logger log = LoggerFactory.getLogger(PDFService.class);
-
     /**
-     * Generate PDF resume from profile
+     * Generate PDF resume with mode-specific bio
      */
-    public byte[] generatePDF(Profile profile) throws DocumentException, IOException {
-        log.info("Generating PDF for profile: {}", profile.getName());
-
+    public byte[] generatePDF(Profile profile) throws DocumentException {
+        Document document = new Document(PageSize.A4, 50, 50, 50, 50);
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-        Document document = new Document(PageSize.A4);
 
         try {
             PdfWriter.getInstance(document, outputStream);
             document.open();
 
-            // Add Title
-            Font titleFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 24, Font.BOLD);
+            // Title
+            Font titleFont = new Font(Font.HELVETICA, 24, Font.BOLD, new Color(102, 126, 234));
             Paragraph title = new Paragraph(profile.getName(), titleFont);
             title.setAlignment(Element.ALIGN_CENTER);
             document.add(title);
 
-            // Add Designation
-            if (profile.getDesignation() != null) {
-                Font designationFont = FontFactory.getFont(FontFactory.HELVETICA, 14, Font.ITALIC);
-                Paragraph designation = new Paragraph(profile.getDesignation(), designationFont);
-                designation.setAlignment(Element.ALIGN_CENTER);
-                document.add(designation);
+            // Designation
+            Font subtitleFont = new Font(Font.HELVETICA, 14, Font.ITALIC);
+            Paragraph subtitle = new Paragraph(profile.getDesignation() != null ? profile.getDesignation() : "Professional", subtitleFont);
+            subtitle.setAlignment(Element.ALIGN_CENTER);
+            subtitle.setSpacingAfter(20);
+            document.add(subtitle);
+
+            // ✅ Show active mode badge
+            String defaultMode = profile.getDefaultMode();
+            if (defaultMode != null && !defaultMode.equals("general")) {
+                Font modeFont = new Font(Font.HELVETICA, 10, Font.BOLD, Color.WHITE);
+                Paragraph modeBadge = new Paragraph("MODE: " + defaultMode.toUpperCase(), modeFont);
+                modeBadge.setAlignment(Element.ALIGN_CENTER);
+
+                // Add colored background based on mode
+                PdfPCell cell = new PdfPCell(new Phrase(modeBadge));
+                cell.setHorizontalAlignment(Element.ALIGN_CENTER);
+                cell.setPadding(5);
+
+                Color badgeColor = switch (defaultMode.toLowerCase()) {
+                    case "recruiter" ->
+                        new Color(40, 167, 69);   // Green
+                    case "client" ->
+                        new Color(0, 123, 255);      // Blue
+                    case "professor" ->
+                        new Color(111, 66, 193);  // Purple
+                    default ->
+                        new Color(108, 117, 125);          // Gray
+                };
+                cell.setBackgroundColor(badgeColor);
+
+                PdfPTable badgeTable = new PdfPTable(1);
+                badgeTable.setWidthPercentage(30);
+                badgeTable.setHorizontalAlignment(Element.ALIGN_CENTER);
+                badgeTable.setSpacingAfter(15);
+                badgeTable.addCell(cell);
+                document.add(badgeTable);
             }
 
-            document.add(new Paragraph("\n"));
+            document.add(new Paragraph(" ")); // Spacing
 
-            // Add Contact Information
-            Font sectionFont = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, Font.BOLD);
-            Paragraph contactSection = new Paragraph("Contact Information", sectionFont);
-            document.add(contactSection);
-            document.add(new Paragraph("\n"));
+            // Contact Information
+            Font sectionFont = new Font(Font.HELVETICA, 16, Font.BOLD, new Color(102, 126, 234));
+            Paragraph contactHeader = new Paragraph("Contact Information", sectionFont);
+            contactHeader.setSpacingBefore(10);
+            contactHeader.setSpacingAfter(10);
+            document.add(contactHeader);
 
-            Font normalFont = FontFactory.getFont(FontFactory.HELVETICA, 12);
+            Font normalFont = new Font(Font.HELVETICA, 11);
             document.add(new Paragraph("Email: " + profile.getEmail(), normalFont));
-
             if (profile.getPhone() != null) {
                 document.add(new Paragraph("Phone: " + profile.getPhone(), normalFont));
             }
-
-            document.add(new Paragraph("\n"));
-
-            // Add About Section
-            if (profile.getAbout() != null && !profile.getAbout().isEmpty()) {
-                Paragraph aboutSection = new Paragraph("About", sectionFont);
-                document.add(aboutSection);
-                document.add(new Paragraph("\n"));
-                document.add(new Paragraph(profile.getAbout(), normalFont));
-                document.add(new Paragraph("\n"));
-            }
-
-            // Add Skills Section
-            if (profile.getSkills() != null && !profile.getSkills().isEmpty()) {
-                Paragraph skillsSection = new Paragraph("Skills", sectionFont);
-                document.add(skillsSection);
-                document.add(new Paragraph("\n"));
-                document.add(new Paragraph(profile.getSkills(), normalFont));
-                document.add(new Paragraph("\n"));
-            }
-
-            // Add Social Links
-            Paragraph socialSection = new Paragraph("Professional Links", sectionFont);
-            document.add(socialSection);
-            document.add(new Paragraph("\n"));
-
             if (profile.getLinkedin() != null) {
                 document.add(new Paragraph("LinkedIn: " + profile.getLinkedin(), normalFont));
             }
@@ -95,11 +103,42 @@ public class PDFService {
                 document.add(new Paragraph("Portfolio: " + profile.getPortfolio(), normalFont));
             }
 
-            log.debug("PDF generated successfully for profile: {}", profile.getName());
+            document.add(new Paragraph(" ")); // Spacing
 
-        } catch (Exception e) {
-            log.error("Error generating PDF for profile: {}", profile.getName(), e);
-            throw e;
+            // ✅ Dynamic Bio Section based on defaultMode
+            String bioTitle = getBioTitle(defaultMode);
+            String bio = getContextualBio(profile);
+
+            Paragraph bioHeader = new Paragraph(bioTitle, sectionFont);
+            bioHeader.setSpacingBefore(10);
+            bioHeader.setSpacingAfter(10);
+            document.add(bioHeader);
+
+            Paragraph bioContent = new Paragraph(bio, normalFont);
+            bioContent.setAlignment(Element.ALIGN_JUSTIFIED);
+            bioContent.setSpacingAfter(15);
+            document.add(bioContent);
+
+            // Skills
+            if (profile.getSkills() != null && !profile.getSkills().isEmpty()) {
+                Paragraph skillsHeader = new Paragraph("Skills & Expertise", sectionFont);
+                skillsHeader.setSpacingBefore(10);
+                skillsHeader.setSpacingAfter(10);
+                document.add(skillsHeader);
+
+                String[] skills = profile.getSkills().split(",");
+                for (String skill : skills) {
+                    document.add(new Paragraph("• " + skill.trim(), normalFont));
+                }
+            }
+
+            // Footer
+            document.add(new Paragraph(" "));
+            Font footerFont = new Font(Font.HELVETICA, 8, Font.ITALIC, Color.GRAY);
+            Paragraph footer = new Paragraph("Generated from Digital Business Card", footerFont);
+            footer.setAlignment(Element.ALIGN_CENTER);
+            document.add(footer);
+
         } finally {
             document.close();
         }
@@ -108,18 +147,42 @@ public class PDFService {
     }
 
     /**
-     * Generate contextual PDF based on audience
+     * Get bio title based on mode
      */
-    public byte[] generateContextualPDF(Profile profile, String context) throws DocumentException, IOException {
-        log.info("Generating contextual PDF for profile: {} with context: {}", profile.getName(), context);
+    private String getBioTitle(String mode) {
+        return switch (mode != null ? mode.toLowerCase() : "general") {
+            case "recruiter" ->
+                "Why Recruiters Should Hire Me";
+            case "client" ->
+                "How I Can Help Your Business";
+            case "professor" ->
+                "Academic & Research Profile";
+            default ->
+                "About Me";
+        };
+    }
 
-        try {
-            // For now, use the same PDF generation
-            // In future, customize based on context
-            return generatePDF(profile);
-        } catch (Exception e) {
-            log.error("Error generating contextual PDF", e);
-            throw e;
-        }
+    /**
+     * Get bio based on profile's default mode
+     */
+    private String getContextualBio(Profile profile) {
+        String defaultMode = profile.getDefaultMode();
+
+        return switch (defaultMode != null ? defaultMode.toLowerCase() : "general") {
+            case "recruiter" ->
+                profile.getRecruiterBio() != null && !profile.getRecruiterBio().isEmpty()
+                ? profile.getRecruiterBio()
+                : profile.getAbout();
+            case "client" ->
+                profile.getClientBio() != null && !profile.getClientBio().isEmpty()
+                ? profile.getClientBio()
+                : profile.getAbout();
+            case "professor" ->
+                profile.getProfessorBio() != null && !profile.getProfessorBio().isEmpty()
+                ? profile.getProfessorBio()
+                : profile.getAbout();
+            default ->
+                profile.getAbout();
+        };
     }
 }
