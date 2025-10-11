@@ -103,11 +103,17 @@
               <a th:href="@{'/dashboard/qr/' + ${profile.id}}" class="btn btn-outline-success">
                 <i class="bi bi-qr-code"></i> Download QR Code
               </a>
-              <a th:href="@{'/dashboard/pdf/' + ${profile.id}}" class="btn btn-outline-warning">
-                <i class="bi bi-file-earmark-pdf"></i> Download PDF Resume
+              <a th:href="@{'/dashboard/pdf/' + ${profile.id}}" class="btn btn-outline-danger">
+                <i class="bi bi-file-pdf"></i> Download PDF Resume
               </a>
-              <a th:href="@{'/dashboard/profile/edit?id=' + ${profile.id}}" class="btn btn-outline-secondary">
+              <a th:href="@{'/dashboard/vcard/' + ${profile.id}}" class="btn btn-outline-info">
+                <i class="bi bi-person-vcard"></i> Download VCard
+              </a>
+              <a th:href="@{'/dashboard/profile/edit/' + ${profile.id}}" class="btn btn-outline-secondary">
                 <i class="bi bi-pencil"></i> Edit Profile
+              </a>
+              <a th:href="@{/dashboard}" class="btn btn-outline-dark">
+                <i class="bi bi-arrow-left"></i> Back to Dashboard
               </a>
             </div>
           </div>

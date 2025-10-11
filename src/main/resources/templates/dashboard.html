@@ -202,47 +202,55 @@
 
             <!-- Action Buttons -->
             <div class="d-flex flex-wrap gap-1">
-              <!-- Set Mode Button - NEW! -->
+              <!-- Set Mode Button -->
               <button class="btn btn-sm btn-primary action-btn set-mode-btn" th:attr="data-profile-id=${profile.id}"
                 title="Apply current mode to this profile">
                 <i class="bi bi-check-circle"></i> Set Mode
               </button>
 
+              <!-- View Profile -->
               <a th:href="@{/profile/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-primary action-btn"
                 title="View Profile" target="_blank">
                 <i class="bi bi-eye"></i> View
               </a>
 
+              <!-- Edit Profile -->
               <a th:href="@{/dashboard/profile/edit/{id}(id=${profile.id})}"
                 class="btn btn-sm btn-outline-secondary action-btn" title="Edit Profile">
                 <i class="bi bi-pencil"></i> Edit
               </a>
 
+              <!-- NFC Button -->
               <button class="btn btn-sm btn-outline-purple action-btn nfc-write-btn"
                 th:attr="data-profile-id=${profile.id}" title="Write to NFC Tag">
                 <i class="bi bi-broadcast"></i> NFC
               </button>
 
+              <!-- QR Button -->
               <button class="btn btn-sm btn-outline-success action-btn qr-download-btn"
                 th:attr="data-profile-id=${profile.id}" title="Download QR Code">
                 <i class="bi bi-qr-code"></i> QR
               </button>
 
-              <a th:href="@{/dashboard/pdf/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-danger action-btn"
-                title="Download PDF">
+              <!-- PDF Button - CHANGED TO BUTTON with data-profile-id -->
+              <button class="btn btn-sm btn-outline-danger action-btn pdf-download-btn"
+                th:attr="data-profile-id=${profile.id}" title="Download PDF">
                 <i class="bi bi-file-pdf"></i> PDF
-              </a>
+              </button>
 
-              <a th:href="@{/dashboard/vcard/{id}(id=${profile.id})}" class="btn btn-sm btn-outline-info action-btn"
-                title="Download VCard">
+              <!-- VCF Button - CHANGED TO BUTTON with data-profile-id -->
+              <button class="btn btn-sm btn-outline-info action-btn vcf-download-btn"
+                th:attr="data-profile-id=${profile.id}" title="Download VCard">
                 <i class="bi bi-person-vcard"></i> VCF
-              </a>
+              </button>
 
+              <!-- Analytics -->
               <a th:href="@{/dashboard/analytics/{id}(id=${profile.id})}"
                 class="btn btn-sm btn-outline-warning action-btn" title="View Analytics">
                 <i class="bi bi-graph-up"></i> Analytics
               </a>
 
+              <!-- Delete -->
               <form th:action="@{/dashboard/profile/delete/{id}(id=${profile.id})}" method="post" class="d-inline"
                 onsubmit="return confirm('Are you sure you want to delete this profile?');">
                 <button type="submit" class="btn btn-sm btn-outline-danger action-btn" title="Delete Profile">
@@ -276,8 +284,6 @@
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-
-  <!-- ✅ Load NFC script FIRST -->
   <script src="/js/nfc.js"></script>
 
   <script th:inline="javascript">
@@ -294,12 +300,13 @@
       const savedMode = localStorage.getItem('profileMode') || 'general';
       setMode(savedMode, false);
 
+      // Wait a bit for DOM to be fully ready
       setTimeout(() => {
         initializeSetModeButtons();
         initializeNFCButtons();
         initializeQRButtons();
-        initializePDFButtons();   // ✅ NEW
-        initializeVCFButtons();   // ✅ NEW
+        initializePDFButtons();
+        initializeVCFButtons();
         console.log('✅ All buttons initialized');
       }, 500);
     });
@@ -377,20 +384,23 @@
      * Initialize "Set Mode" buttons
      */
     function initializeSetModeButtons() {
-      document.querySelectorAll('.set-mode-btn').forEach(button => {
+      const buttons = document.querySelectorAll('.set-mode-btn');
+      buttons.forEach(button => {
         button.addEventListener('click', async function () {
           const profileId = this.getAttribute('data-profile-id');
+          console.log('🔵 Set Mode clicked for profile:', profileId, 'Mode:', currentMode);
           await setServerMode(profileId, currentMode);
         });
       });
-      console.log('✅ Set Mode buttons initialized:', document.querySelectorAll('.set-mode-btn').length);
+      console.log('✅ Set Mode buttons initialized:', buttons.length);
     }
 
     /**
      * Initialize NFC buttons
      */
     function initializeNFCButtons() {
-      document.querySelectorAll('.nfc-write-btn').forEach(button => {
+      const buttons = document.querySelectorAll('.nfc-write-btn');
+      buttons.forEach(button => {
         button.addEventListener('click', async function () {
           const profileId = this.getAttribute('data-profile-id');
 
@@ -423,14 +433,15 @@
           }
         });
       });
-      console.log('✅ NFC buttons initialized:', document.querySelectorAll('.nfc-write-btn').length);
+      console.log('✅ NFC buttons initialized:', buttons.length);
     }
 
     /**
      * Initialize QR buttons
      */
     function initializeQRButtons() {
-      document.querySelectorAll('.qr-download-btn').forEach(button => {
+      const buttons = document.querySelectorAll('.qr-download-btn');
+      buttons.forEach(button => {
         button.addEventListener('click', async function (e) {
           e.preventDefault();
           const profileId = this.getAttribute('data-profile-id');
@@ -444,20 +455,22 @@
           await new Promise(resolve => setTimeout(resolve, 1500));
 
           // Download QR
+          console.log('📥 Downloading QR for profile:', profileId);
           window.location.href = `/dashboard/qr/${profileId}`;
         });
       });
-      console.log('✅ QR buttons initialized:', document.querySelectorAll('.qr-download-btn').length);
+      console.log('✅ QR buttons initialized:', buttons.length);
     }
 
     /**
      * Initialize PDF buttons
      */
     function initializePDFButtons() {
-      document.querySelectorAll('a[href^="/dashboard/pdf/"]').forEach(button => {
+      const buttons = document.querySelectorAll('.pdf-download-btn');
+      buttons.forEach(button => {
         button.addEventListener('click', async function (e) {
           e.preventDefault();
-          const profileId = this.getAttribute('href').split('/').pop();
+          const profileId = this.getAttribute('data-profile-id');
 
           console.log('🔵 PDF button clicked for profile:', profileId, 'Mode:', currentMode);
 
@@ -468,20 +481,22 @@
           await new Promise(resolve => setTimeout(resolve, 1500));
 
           // Download PDF
+          console.log('📥 Downloading PDF for profile:', profileId);
           window.location.href = `/dashboard/pdf/${profileId}`;
         });
       });
-      console.log('✅ PDF buttons initialized');
+      console.log('✅ PDF buttons initialized:', buttons.length);
     }
 
     /**
      * Initialize VCF buttons
      */
     function initializeVCFButtons() {
-      document.querySelectorAll('a[href^="/dashboard/vcard/"]').forEach(button => {
+      const buttons = document.querySelectorAll('.vcf-download-btn');
+      buttons.forEach(button => {
         button.addEventListener('click', async function (e) {
           e.preventDefault();
-          const profileId = this.getAttribute('href').split('/').pop();
+          const profileId = this.getAttribute('data-profile-id');
 
           console.log('🔵 VCF button clicked for profile:', profileId, 'Mode:', currentMode);
 
@@ -492,10 +507,11 @@
           await new Promise(resolve => setTimeout(resolve, 1500));
 
           // Download VCF
+          console.log('📥 Downloading VCF for profile:', profileId);
           window.location.href = `/dashboard/vcard/${profileId}`;
         });
       });
-      console.log('✅ VCF buttons initialized');
+      console.log('✅ VCF buttons initialized:', buttons.length);
     }
 
     /**
