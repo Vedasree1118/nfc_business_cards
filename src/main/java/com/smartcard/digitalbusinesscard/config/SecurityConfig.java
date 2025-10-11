@@ -18,10 +18,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/register", "/profile/**", "/qr/**").permitAll()
+                // ✅ PUBLIC ACCESS - No authentication needed
+                .requestMatchers("/", "/login", "/register").permitAll()
+                .requestMatchers("/profile/**").permitAll() // ✅ Anyone can view profiles
+                .requestMatchers("/qr/**").permitAll()
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/uploads/**").permitAll()
-                .requestMatchers("/api/nfc/**").permitAll() // ✅ Allow NFC API access
-                .requestMatchers("/actuator/health").permitAll() // ✅ Health check
+                .requestMatchers("/api/nfc/**").permitAll()
+                .requestMatchers("/actuator/health").permitAll()
+                // ✅ PROTECTED - Requires authentication
+                .requestMatchers("/dashboard/**").authenticated()
                 .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
@@ -34,9 +39,8 @@ public class SecurityConfig {
                 .permitAll()
                 )
                 .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/nfc/**") // ✅ Allow NFC writes without CSRF
+                .ignoringRequestMatchers("/api/nfc/**")
                 )
-                // ✅ Allow framing from Dev Tunnels
                 .headers(headers -> headers
                 .frameOptions(frame -> frame.sameOrigin())
                 );
@@ -59,9 +63,9 @@ public class SecurityConfig {
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**")
                         .allowedOriginPatterns(
-                                "https://zsq26w1j-8080.inc1.devtunnels.ms", // ✅ Your Dev Tunnel URL
-                                "https://*.devtunnels.ms", // ✅ Allow all DevTunnel domains
-                                "https://*.inc1.devtunnels.ms", // ✅ Allow specific region
+                                "https://zsq26w1j-8080.inc1.devtunnels.ms",
+                                "https://*.devtunnels.ms",
+                                "https://*.inc1.devtunnels.ms",
                                 "http://localhost:*",
                                 "http://192.168.*.*:*"
                         )
