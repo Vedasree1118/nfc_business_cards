@@ -278,6 +278,55 @@
     </div>
   </div>
 
+  <!-- Dev Tunnel Info Banner -->
+  <div class="container mt-3">
+    <div class="alert alert-primary alert-dismissible fade show" role="alert">
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      <h6 class="alert-heading">
+        <i class="bi bi-cloud-arrow-up"></i> Dev Tunnel Active - Mobile Ready!
+      </h6>
+      <div class="row align-items-center">
+        <div class="col-md-8">
+          <p class="mb-1">
+            <strong>Public URL:</strong>
+            <code>https://zsq26w1j-8080.inc1.devtunnels.ms</code>
+          </p>
+          <p class="mb-0 small text-muted">
+            <i class="bi bi-phone"></i> Access this URL from your phone to demo NFC writing
+          </p>
+        </div>
+        <div class="col-md-4 text-end">
+          <button class="btn btn-sm btn-light" onclick="copyDevTunnelUrl()">
+            <i class="bi bi-clipboard"></i> Copy URL
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NFC Status Banner -->
+    <div class="alert alert-success alert-dismissible fade show d-none" id="mobileNfcAlert" role="alert">
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      <h6 class="alert-heading">
+        <i class="bi bi-check-circle"></i> NFC Ready!
+      </h6>
+      <p class="mb-0 small">
+        Your device supports NFC writing. Select a mode → Click "Set Mode" → Click "NFC" to write tags.
+      </p>
+    </div>
+
+    <!-- No NFC Warning -->
+    <div class="alert alert-warning alert-dismissible fade show d-none" id="noNfcAlert" role="alert">
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      <h6 class="alert-heading">
+        <i class="bi bi-exclamation-triangle"></i> NFC Not Available
+      </h6>
+      <p class="mb-0 small">
+        NFC writing requires <strong>Chrome on Android</strong> with NFC enabled.
+        You can still view profiles and download QR codes.
+      </p>
+    </div>
+  </div>
+
   <!-- Footer -->
   <footer class="text-center text-muted py-4 mt-5">
     <p>&copy; 2024 Digital Business Card. All rights reserved.</p>
@@ -528,6 +577,25 @@
       `;
       document.body.appendChild(toast);
       setTimeout(() => toast.remove(), 3000);
+    }
+
+    // Copy Dev Tunnel URL to clipboard
+    function copyDevTunnelUrl() {
+      const url = 'https://zsq26w1j-8080.inc1.devtunnels.ms';
+      navigator.clipboard.writeText(url).then(() => {
+        alert('✅ Dev Tunnel URL copied to clipboard!');
+      }).catch(err => {
+        console.error('Failed to copy:', err);
+      });
+    }
+
+    // Detect NFC support
+    if ('NDEFReader' in window) {
+      document.getElementById('mobileNfcAlert').classList.remove('d-none');
+      console.log('✅ NFC supported on this device');
+    } else if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      document.getElementById('noNfcAlert').classList.remove('d-none');
+      console.log('⚠️ Mobile device detected but NFC not available');
     }
     /*]]>*/
   </script>
