@@ -29,6 +29,9 @@ public class ScanLog {
     @Column(name = "device_info", columnDefinition = "TEXT")
     private String deviceInfo;
 
+    @Column(name = "user_agent", columnDefinition = "TEXT")
+    private String userAgent;
+
     @Column(name = "ip_address", length = 45)
     private String ipAddress;
 
@@ -41,6 +44,9 @@ public class ScanLog {
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
 
+    @Column(name = "scanned_at")
+    private LocalDateTime scannedAt;
+
     // Constructors
     public ScanLog() {
     }
@@ -52,6 +58,7 @@ public class ScanLog {
         this.location = location;
         this.context = context;
         this.timestamp = timestamp;
+        this.scannedAt = timestamp;
     }
 
     // Getters and Setters
@@ -77,6 +84,15 @@ public class ScanLog {
 
     public void setDeviceInfo(String deviceInfo) {
         this.deviceInfo = deviceInfo;
+    }
+
+    public String getUserAgent() {
+        return userAgent;
+    }
+
+    public void setUserAgent(String userAgent) {
+        this.userAgent = userAgent;
+        this.deviceInfo = userAgent; // Keep both in sync
     }
 
     public String getIpAddress() {
@@ -109,5 +125,14 @@ public class ScanLog {
 
     public void setTimestamp(LocalDateTime timestamp) {
         this.timestamp = timestamp;
+    }
+
+    public LocalDateTime getScannedAt() {
+        return scannedAt;
+    }
+
+    public void setScannedAt(LocalDateTime scannedAt) {
+        this.scannedAt = scannedAt;
+        this.timestamp = scannedAt; // Keep both in sync
     }
 }

@@ -2,6 +2,7 @@ package com.smartcard.digitalbusinesscard.controller;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.google.zxing.WriterException;
@@ -28,6 +30,7 @@ import com.smartcard.digitalbusinesscard.entity.User;
 import com.smartcard.digitalbusinesscard.service.AnalyticsService;
 import com.smartcard.digitalbusinesscard.service.FileUploadService;
 import com.smartcard.digitalbusinesscard.service.PDFService;
+import com.smartcard.digitalbusinesscard.service.ProfileModeService;
 import com.smartcard.digitalbusinesscard.service.ProfileService;
 import com.smartcard.digitalbusinesscard.service.QRService;
 import com.smartcard.digitalbusinesscard.service.UserService;
@@ -49,11 +52,13 @@ public class DashboardController {
     private final PDFService pdfService;
     private final AnalyticsService analyticsService;
     private final FileUploadService fileUploadService;
+    private final ProfileModeService profileModeService;
 
     public DashboardController(ProfileService profileService, UserService userService,
             QRService qrService, VCardService vCardService,
             PDFService pdfService, AnalyticsService analyticsService,
-            FileUploadService fileUploadService) {
+            FileUploadService fileUploadService,
+            ProfileModeService profileModeService) {
         this.profileService = profileService;
         this.userService = userService;
         this.qrService = qrService;
@@ -61,6 +66,7 @@ public class DashboardController {
         this.pdfService = pdfService;
         this.analyticsService = analyticsService;
         this.fileUploadService = fileUploadService;
+        this.profileModeService = profileModeService;
     }
 
     /**
@@ -170,8 +176,12 @@ public class DashboardController {
 
             return "redirect:/dashboard";
 
+        } catch (IOException e) {
+            model.addAttribute("error", "Failed to upload file: " + e.getMessage());
+            model.addAttribute("profile", profile);
+            model.addAttribute("isEdit", profile.getId() != null);
+            return "profile-edit";
         } catch (Exception e) {
-            e.printStackTrace();
             model.addAttribute("error", "Failed to save profile: " + e.getMessage());
             model.addAttribute("profile", profile);
             model.addAttribute("isEdit", profile.getId() != null);
@@ -195,11 +205,10 @@ public class DashboardController {
     }
 
     /**
-     * Generate and download QR code
+     * Generate and download QR code (NO CONTEXT - uses database mode)
      */
     @GetMapping("/qr/{id}")
     public ResponseEntity<byte[]> generateQRCode(@PathVariable Long id,
-            @RequestParam(required = false) String context,
             Authentication authentication,
             HttpServletRequest request) throws WriterException, IOException {
 
@@ -211,12 +220,16 @@ public class DashboardController {
         }
 
         String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-        String profileUrl = qrService.generateProfileUrl(baseUrl, id, context);
+
+        // ✅ Generate URL WITHOUT context - profile page will read mode from database
+        String profileUrl = qrService.generateProfileUrl(baseUrl, id, null);
 
         byte[] qrCodeBytes = qrService.generateQRCode(profileUrl);
 
+        String filename = String.format("qr-code-%d.png", id);
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=qr-code-" + id + ".png")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
                 .contentType(MediaType.IMAGE_PNG)
                 .body(qrCodeBytes);
     }
@@ -299,6 +312,38 @@ public class DashboardController {
         model.addAttribute("scansByContext", scansByContext);
 
         return "analytics";
+    }
+
+    /**
+     * Set profile mode for dynamic content display (SAVES TO DATABASE)
+     */
+    @PostMapping("/set-mode")
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> setProfileMode(
+            @RequestParam Long profileId,
+            @RequestParam String mode,
+            Authentication authentication) { // ✅ REMOVED HttpSession
+
+        // Verify user owns this profile
+        User user = getCurrentUser(authentication);
+        Optional<Profile> profileOpt = profileService.getProfileByIdAndUser(profileId, user);
+
+        if (profileOpt.isEmpty()) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("status", "error");
+            errorResponse.put("message", "Profile not found or access denied");
+            return ResponseEntity.status(403).body(errorResponse);
+        }
+
+        // Save mode to database
+        profileModeService.setProfileMode(profileId, mode);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("status", "success");
+        response.put("mode", mode);
+        response.put("profileId", profileId.toString());
+
+        return ResponseEntity.ok(response);
     }
 
     /**

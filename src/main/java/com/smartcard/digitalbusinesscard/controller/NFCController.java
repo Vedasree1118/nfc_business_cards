@@ -1,15 +1,25 @@
 package com.smartcard.digitalbusinesscard.controller;
 
-import com.smartcard.digitalbusinesscard.entity.Profile;
-import com.smartcard.digitalbusinesscard.service.NFCService;
-import com.smartcard.digitalbusinesscard.service.ProfileService;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.smartcard.digitalbusinesscard.entity.Profile;
+import com.smartcard.digitalbusinesscard.service.NFCService;
+import com.smartcard.digitalbusinesscard.service.ProfileService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * REST API for NFC operations
@@ -17,6 +27,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/nfc")
 public class NFCController {
+
+    private static final Logger log = LoggerFactory.getLogger(NFCController.class); // ✅ ADD THIS
 
     private final NFCService nfcService;
     private final ProfileService profileService;
@@ -27,7 +39,7 @@ public class NFCController {
     }
 
     /**
-     * Generate NFC URL for a profile
+     * Generate NFC URL for a profile (WITHOUT context parameter)
      */
     @GetMapping("/generate-url/{profileId}")
     public ResponseEntity<Map<String, String>> generateNFCUrl(
@@ -36,20 +48,24 @@ public class NFCController {
             HttpServletRequest request) {
 
         Optional<Profile> profileOpt = profileService.getProfileById(profileId);
+
         if (profileOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
-        String baseUrl = request.getScheme() + "://" + request.getServerName()
-                + ":" + request.getServerPort();
-        String nfcUrl = nfcService.generateNFCUrl(baseUrl, profileId, context);
-        String ndefMessage = nfcService.generateNDEFMessage(nfcUrl);
+        Profile profile = profileOpt.get();
+        String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+
+        // ✅ Generate URL WITHOUT context - profile page will read defaultMode from database
+        String nfcUrl = nfcService.generateNFCUrl(baseUrl, profileId, null);
 
         Map<String, String> response = new HashMap<>();
         response.put("url", nfcUrl);
-        response.put("ndef", ndefMessage);
         response.put("profileId", profileId.toString());
-        response.put("profileName", profileOpt.get().getName());
+        response.put("profileName", profile.getName());
+        response.put("profileEmail", profile.getEmail());
+
+        log.info("Generated NFC URL for profile {}: {}", profileId, nfcUrl);
 
         return ResponseEntity.ok(response);
     }
@@ -97,7 +113,8 @@ public class NFCController {
 
         String baseUrl = request.getScheme() + "://" + request.getServerName()
                 + ":" + request.getServerPort();
-        String nfcUrl = nfcService.generateNFCUrl(baseUrl, profileId, context);
+        String nfcUrl = nfcService.generateNFCUrl(baseUrl, profileId, null); // ✅ NO CONTEXT
+
         String instructions = nfcService.generateWriteInstructions(profileOpt.get(), nfcUrl);
 
         Map<String, String> response = new HashMap<>();

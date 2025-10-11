@@ -16,7 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
-
+    
     public SecurityConfig(UserDetailsServiceImpl userDetailsService) {
         this.userDetailsService = userDetailsService;
     }
@@ -28,6 +28,7 @@ public class SecurityConfig {
                 .requestMatchers("/", "/login", "/register", "/profile/**", "/css/**", "/js/**", "/images/**",
                         "/api/nfc/**", "/h2-console/**", "/test/**")
                 .permitAll()
+                .requestMatchers("/dashboard/**").authenticated() // ✅ This includes /dashboard/set-mode
                 .anyRequest().authenticated())
                 .formLogin(form -> form
                 .loginPage("/login")
@@ -37,7 +38,7 @@ public class SecurityConfig {
                 .logoutSuccessUrl("/login?logout")
                 .permitAll())
                 .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/h2-console/**", "/api/**"))
+                .ignoringRequestMatchers("/api/**")) // ✅ Don't disable CSRF for dashboard endpoints
                 .headers(headers -> headers
                 .frameOptions(frameOptions -> frameOptions.sameOrigin())); // FIXED: New syntax
 

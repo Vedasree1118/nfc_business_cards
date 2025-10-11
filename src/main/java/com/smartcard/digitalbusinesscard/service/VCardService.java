@@ -1,20 +1,18 @@
 package com.smartcard.digitalbusinesscard.service;
 
-import com.smartcard.digitalbusinesscard.entity.Profile;
-import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
 
-/**
- * Service class for vCard generation operations
- */
+import com.smartcard.digitalbusinesscard.entity.Profile;
+
 @Service
 public class VCardService {
 
     private static final Logger log = LoggerFactory.getLogger(VCardService.class);
 
     /**
-     * Generate vCard (VCF) format from profile
+     * Generate vCard with mode-specific bio
      */
     public String generateVCard(Profile profile) {
         StringBuilder vcard = new StringBuilder();
@@ -25,7 +23,7 @@ public class VCardService {
         // Full Name
         vcard.append("FN:").append(profile.getName()).append("\n");
 
-        // Structured Name (Last;First)
+        // Structured Name
         String[] nameParts = profile.getName().split(" ", 2);
         if (nameParts.length > 1) {
             vcard.append("N:").append(nameParts[1]).append(";").append(nameParts[0]).append("\n");
@@ -42,31 +40,54 @@ public class VCardService {
         vcard.append("EMAIL;TYPE=INTERNET:").append(profile.getEmail()).append("\n");
 
         // Phone
-        if (profile.getPhone() != null && !profile.getPhone().isEmpty()) {
+        if (profile.getPhone() != null) {
             vcard.append("TEL;TYPE=CELL:").append(profile.getPhone()).append("\n");
         }
 
+        // ✅ Use mode-specific bio or general
+        String bio = getContextualBio(profile);
+        if (bio != null && !bio.isEmpty()) {
+            vcard.append("NOTE:").append(bio.replace("\n", "\\n")).append("\n");
+        }
+
         // URLs
-        if (profile.getLinkedin() != null && !profile.getLinkedin().isEmpty()) {
-            vcard.append("URL;TYPE=LinkedIn:").append(profile.getLinkedin()).append("\n");
+        if (profile.getLinkedin() != null) {
+            vcard.append("URL;TYPE=LINKEDIN:").append(profile.getLinkedin()).append("\n");
         }
-
-        if (profile.getGithub() != null && !profile.getGithub().isEmpty()) {
-            vcard.append("URL;TYPE=GitHub:").append(profile.getGithub()).append("\n");
+        if (profile.getGithub() != null) {
+            vcard.append("URL;TYPE=GITHUB:").append(profile.getGithub()).append("\n");
         }
-
-        if (profile.getPortfolio() != null && !profile.getPortfolio().isEmpty()) {
-            vcard.append("URL;TYPE=Portfolio:").append(profile.getPortfolio()).append("\n");
-        }
-
-        // Note/About
-        if (profile.getAbout() != null && !profile.getAbout().isEmpty()) {
-            vcard.append("NOTE:").append(profile.getAbout().replace("\n", "\\n")).append("\n");
+        if (profile.getPortfolio() != null) {
+            vcard.append("URL;TYPE=PORTFOLIO:").append(profile.getPortfolio()).append("\n");
         }
 
         vcard.append("END:VCARD\n");
 
-        log.debug("VCard generated for profile: {}", profile.getName());
+        log.info("Generated vCard for profile: {}", profile.getName());
         return vcard.toString();
+    }
+
+    /**
+     * Get bio based on profile's default mode
+     */
+    private String getContextualBio(Profile profile) {
+        String defaultMode = profile.getDefaultMode();
+
+        return switch (defaultMode != null ? defaultMode.toLowerCase() : "general") {
+            case "recruiter" ->
+                profile.getRecruiterBio() != null && !profile.getRecruiterBio().isEmpty()
+                ? profile.getRecruiterBio()
+                : profile.getAbout();
+            case "client" ->
+                profile.getClientBio() != null && !profile.getClientBio().isEmpty()
+                ? profile.getClientBio()
+                : profile.getAbout();
+            case "professor" ->
+                profile.getProfessorBio() != null && !profile.getProfessorBio().isEmpty()
+                ? profile.getProfessorBio()
+                : profile.getAbout();
+            default ->
+                profile.getAbout();
+        };
     }
 }
